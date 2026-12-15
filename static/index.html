@@ -575,7 +575,12 @@ function handleEvent(e, ui) {
     case "tool_result":
       if (e.name === "recall_memory") break;
       if (e.result.ok) {
-        const body = Object.entries(e.result).filter(([k]) => k !== "ok").map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(" · ");
+        const fmt = v => Array.isArray(v)
+          ? v.map(o => typeof o === "object" && o ? [o.description, o.amount, o.placed_on].filter(Boolean).join(" ") : String(o)).join("<br>")
+          : esc(v);
+        const body = Object.entries(e.result).filter(([k]) => k !== "ok" && k !== "acct").map(([k, v]) =>
+          Array.isArray(v) ? `${esc(k)}:<br><b>${v.map(o => esc(typeof o === "object" && o ? [o.description, o.amount, o.placed_on].filter(Boolean).join(" · ") : o)).join("<br>")}</b>` : `${esc(k)}: <b>${esc(v)}</b>`
+        ).join(" · ");
         addTrace("ok", `<div class="k">✓ ${esc(e.name)} ok</div><div class="v mono">${body}</div>`);
       } else {
         addTrace("bad", `<div class="k">✕ ${esc(e.name)} refused by bank rules</div><div class="v" style="color:var(--text)">${esc(e.result.error)}</div>`);
