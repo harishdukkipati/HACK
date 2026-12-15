@@ -73,11 +73,24 @@ async def ingest() -> None:
 
 async def recall(question: str) -> list[str]:
     """Ask Cognee for history and precedent. Returns plain-text results."""
+    if not has_memory():
+        return []
     configure()
     import cognee
+    from cognee.exceptions.exceptions import CogneeValidationError
 
-    results = await cognee.recall(question, datasets=[DATASET])
+    try:
+        results = await cognee.recall(question, datasets=[DATASET])
+    except CogneeValidationError:
+        # Store exists but nothing was ever ingested into it.
+        return []
     return [_to_text(r) for r in results]
+
+
+def has_memory() -> bool:
+    """True once ingest has created Cognee's databases. Checked before calling
+    Cognee, which otherwise logs a long traceback when memory is empty."""
+    return (STORE / "system" / "databases").is_dir()
 
 
 async def save(text: str) -> None:

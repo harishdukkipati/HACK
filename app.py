@@ -19,7 +19,10 @@ def main() -> None:
         print("Ingested:", ", ".join(p.name for p in memory.DATA_FILES))
     elif cmd == "ask":
         question = " ".join(sys.argv[2:]) or "What happened with Priya Shah's account?"
-        for i, r in enumerate(asyncio.run(memory.recall(question)), 1):
+        results = asyncio.run(memory.recall(question))
+        if not results:
+            print("No memory found. Run `python app.py ingest` first.")
+        for i, r in enumerate(results, 1):
             print(f"[{i}] {r}")
     else:
         raise SystemExit(__doc__)
