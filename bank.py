@@ -22,7 +22,7 @@ DB_PATH = Path(__file__).resolve().parent / "bank.db"
 LARGE_WITHDRAWAL_CENTS = 300_00
 
 SEED_ACCOUNTS = [
-    (102, "Priya Shah", 340_00),
+    (102, "Priya Shah", 640_00),
     (103, "Marcus Lee", 1250_00),
     (104, "Dana Ortiz", 90_00),
     (105, "Sam Patel", 25_00),

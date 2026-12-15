@@ -16,6 +16,12 @@
 - Embeddings: local fastembed BAAI/bge-small-en-v1.5 (384 dims), no key. Changing the embedding model means wiping cognee_store and re-ingesting.
 - `python app.py ingest` loads data/ into dataset payments_ops (~30s). `python app.py ask "..."` runs one recall in a fresh process. Re-running ingest skips already-indexed content.
 
+## Fake bank (bank.py)
+- SQLite at ./bank.db (gitignored), money in integer cents. `python app.py reset-bank` re-seeds; `python app.py bank` shows state; tests in tests/ (`python -m pytest -q tests`).
+- Tools return {"ok": True, ...} or {"ok": False, "error": ...}; rules live in the tool code, never only in the prompt.
+- Decision: Priya (102) starts at $640, not the plan's $340. With $340, the demo's $400 withdrawal after the A1 refund ($360) failed on insufficient funds, so the dispute rule never showed. At $640 only the dispute memory blocks it.
+- process_withdrawal treats a dispute as on file if the agent recalled one (dispute_on_file=True) or a refund exists in the DB for that account. Approval for large post-dispute withdrawals is human-only (`python app.py approve <acct> <amt>`), never an agent tool.
+
 ## LLM access
 - .env has CLAUDE_API_KEY and AISA_API_KEY (never print or commit either).
 - AIsa model calls return 402 "requires a paid balance", so AIsa is not used for models. Its data APIs (merchant lookup, currency conversion, risk news) are an end-of-day bonus tool idea.

@@ -21,7 +21,7 @@ def balance(db, acct):
 
 def test_get_balance(db):
     r = bank.get_balance(102, db_path=db)
-    assert r == {"ok": True, "acct": 102, "name": "Priya Shah", "balance": "$340.00", "on_hold": False}
+    assert r == {"ok": True, "acct": 102, "name": "Priya Shah", "balance": "$640.00", "on_hold": False}
 
 
 @pytest.mark.parametrize("acct", [999, "abc", None])
@@ -35,21 +35,21 @@ def test_get_balance_bad_account(db, acct):
 
 def test_refund_credits_balance(db):
     r = bank.issue_refund("A1", 20, db_path=db)
-    assert r["ok"] and r["new_balance"] == "$360.00"
-    assert balance(db, 102) == "$360.00"
+    assert r["ok"] and r["new_balance"] == "$660.00"
+    assert balance(db, 102) == "$660.00"
 
 
 def test_second_refund_on_same_order_refused(db):
     assert bank.issue_refund("A1", 20, db_path=db)["ok"]
     r = bank.issue_refund("a1", 5, db_path=db)  # case-insensitive, any amount
     assert r["ok"] is False and "already refunded" in r["error"]
-    assert balance(db, 102) == "$360.00"  # unchanged
+    assert balance(db, 102) == "$660.00"  # unchanged
 
 
 def test_refund_over_order_total_refused(db):
     r = bank.issue_refund("A1", 20.01, db_path=db)
     assert r["ok"] is False and "exceeds the order total" in r["error"]
-    assert balance(db, 102) == "$340.00"
+    assert balance(db, 102) == "$640.00"
 
 
 @pytest.mark.parametrize("amount", [0, -5, "ten", None])
@@ -82,7 +82,7 @@ def test_withdrawal_exact_balance_ok(db):
 def test_large_withdrawal_after_recalled_dispute_refused(db):
     r = bank.process_withdrawal(102, 301, dispute_on_file=True, db_path=db)
     assert r["ok"] is False and "human review" in r["error"]
-    assert balance(db, 102) == "$340.00"
+    assert balance(db, 102) == "$640.00"
 
 
 def test_large_withdrawal_after_refund_in_db_refused_even_if_agent_forgets(db):
@@ -136,3 +136,11 @@ def test_add_note(db):
 def test_missing_database(tmp_path):
     r = bank.get_balance(102, db_path=tmp_path / "nope.db")
     assert r["ok"] is False and "reset-bank" in r["error"]
+
+
+def test_demo_priya_400_blocked_by_dispute_not_balance(db):
+    """Demo step 4: after the A1 refund, $400 is affordable, so only the
+    dispute rule can stop it."""
+    bank.issue_refund("A1", 20, db_path=db)
+    r = bank.process_withdrawal(102, 400, dispute_on_file=True, db_path=db)
+    assert r["ok"] is False and "dispute on file" in r["error"]
