@@ -1,0 +1,7 @@
+POLICY: One refund per order.
+POLICY: Withdrawals over $300 after a dispute need human review.
+POLICY: Never allow a negative balance.
+INCIDENT Dec 3: second refund attempt on order B7 blocked. Cause: the
+  customer submitted the same request twice.
+INCIDENT Dec 8: $500 withdrawal after a dispute was flagged for review.
+  Customer confirmed it was legitimate and it was cleared.
