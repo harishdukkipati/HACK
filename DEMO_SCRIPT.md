@@ -7,7 +7,7 @@
 4. Signed in as **Harish · #102**, **Memory ON**.
 5. Each answer takes ~15s. Talk over the trace panel while it works, or trim the waits when editing.
 
-Demo buttons sit just above the chat box. They fill in the message; you still press Send.
+Type every message yourself, in your own words (that is the proof nothing is scripted). The demo buttons are hidden; open http://127.0.0.1:8000/?demo=1 to show them for rehearsal. Name the merchant and roughly when (e.g. FreshMart, last week) so Cash does not need to ask which purchase.
 
 ---
 

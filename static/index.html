@@ -504,7 +504,9 @@ function renderCustomers(accounts) {
   }
   sel.value = String(state.acct);
 }
+const SHOW_CHIPS = new URLSearchParams(location.search).has("demo");  // ?demo=1 for rehearsal only
 function renderChips() {
+  if (!SHOW_CHIPS) { $("#chips").style.display = "none"; return; }
   const DEMO = state.acct === 102 ? DEMO_HARISH : state.acct === 103 ? DEMO_MARCUS : DEMO_NEW;
   $("#chips").innerHTML = DEMO.map(([n, label, text]) => `<button class="chip" type="button" data-text="${esc(text)}"><b>${n}</b>${esc(label)}</button>`).join("");
   $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#input").value = c.dataset.text; $("#input").focus(); }));
