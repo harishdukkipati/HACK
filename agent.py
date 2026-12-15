@@ -11,6 +11,7 @@ Rules that matter are enforced here in code, not left to the prompt:
   - every successful action and note is written back to Cognee automatically
 """
 
+import asyncio
 import json
 from datetime import date
 from typing import Any, Awaitable, Callable
@@ -154,6 +155,10 @@ class Agent:
         self.system = SYSTEM_PROMPT if use_memory else SYSTEM_PROMPT_NO_MEMORY
         self.messages: list[dict] = []  # this chat only; empty on every new run
         self.checked_accounts: set[int] = set()
+        # Saving to Cognee (cognify) takes ~7s, so saves run in the background,
+        # one at a time. Anything that reads memory waits for them first.
+        self._save_lock = asyncio.Lock()
+        self._pending_saves: list[asyncio.Task] = []
 
     # ---- tools ---------------------------------------------------------------
 
@@ -169,11 +174,28 @@ class Agent:
         if not self.use_memory:
             return
         fact = f"[{date.today():%b %d, %Y}] Account {acct}: {text}"
-        await memory.save(fact)
-        await emit({"type": "memory_saved", "text": fact})
+
+        async def save():
+            async with self._save_lock:
+                await memory.save(fact)
+            await emit({"type": "memory_saved", "text": fact})
+
+        self._pending_saves.append(asyncio.create_task(save()))
+        await emit({"type": "memory_saving", "text": fact})
+
+    async def flush(self) -> None:
+        """Wait until every background save has reached Cognee."""
+        while self._pending_saves:
+            pending, self._pending_saves = self._pending_saves, []
+            await asyncio.gather(*pending)
+
+    async def warmup(self) -> None:
+        if self.use_memory:
+            await memory.warmup()
 
     async def run_tool(self, name: str, args: dict, emit) -> dict:
         if name == "recall_memory":
+            await self.flush()  # never read memory while a save is still in flight
             results = await memory.recall(args["question"])
             self.checked_accounts.add(int(args["acct"]))
             await emit({"type": "memory_recalled", "question": args["question"], "results": results})

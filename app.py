@@ -58,8 +58,10 @@ def print_event(e: dict) -> None:
     elif t == "memory_recalled":
         for m in e["results"] or ["(nothing found)"]:
             print(f"{MAGENTA}     memory: {m}{RESET}")
+    elif t == "memory_saving":
+        print(f"{MAGENTA}     saving to memory (background): {e['text']}{RESET}")
     elif t == "memory_saved":
-        print(f"{MAGENTA}     saved to memory: {e['text']}{RESET}")
+        print(f"{DIM}     [memory saved]{RESET}")
     elif t == "thinking_text":
         print(f"{DIM}  {e['text']}{RESET}")
     elif t == "final":
@@ -70,6 +72,7 @@ async def chat(use_memory: bool) -> None:
     from agent import Agent
 
     agent = Agent(use_memory=use_memory)
+    await agent.warmup()
     mode = "with memory" if use_memory else "WITHOUT memory (no Cognee)"
     print(f"{BOLD}Payments Ops Copilot{RESET} - new session, empty chat history, {mode}. Ctrl-D to quit.\n")
     while True:
@@ -77,6 +80,9 @@ async def chat(use_memory: bool) -> None:
             text = (await asyncio.to_thread(input, f"{BOLD}you> {RESET}")).strip()
         except (EOFError, KeyboardInterrupt):
             print()
+            if agent._pending_saves:
+                print(f"{DIM}Finishing memory saves before exit...{RESET}")
+            await agent.flush()
             return
         if text:
             await agent.send(text, print_event)
@@ -85,8 +91,11 @@ async def chat(use_memory: bool) -> None:
 async def say(text: str, use_memory: bool) -> None:
     from agent import Agent
 
+    agent = Agent(use_memory=use_memory)
+    await agent.warmup()
     print(f"{BOLD}you>{RESET} {text}")
-    await Agent(use_memory=use_memory).send(text, print_event)
+    await agent.send(text, print_event)
+    await agent.flush()
 
 
 def main() -> None:

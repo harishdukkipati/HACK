@@ -27,7 +27,8 @@
 - Every step goes through an on_event callback (tool_call, tool_result, memory_recalled, memory_saved, final) so the CLI and the UI render the same stream.
 - Enforced in code: refunds/withdrawals are refused unless recall_memory ran for that account in this chat; successful actions, flags and notes are auto-saved to Cognee.
 - `--no-memory` drops recall/save tools and uses a memory-free prompt. Contrast: on a fresh bank it lets Priya's $400 withdrawal through (doesn't know the Nov 18 dispute); with memory it flags the account.
-- Each turn takes ~40-50s, mostly Cognee saves (cognify) and recall completions. Speeding this up is a known follow-up.
+- Speed: recall uses only_context=True (raw passages + graph facts, ~0.1s, no LLM); saves run in the background (one at a time, ~7s each) and recall_memory waits for pending saves first; warmup() preloads Cognee (~5s) at chat start. The rest of a turn is the Opus tool loop itself.
+- CACHING=false in memory.py: Cognee's session cache replayed old Q&A as "Previous conversation" context, which can be stale. Do not re-enable it; never put a lookup cache in front of memory either.
 - `python app.py reset-demo` re-seeds the bank and restores memory from cognee_store_clean (snapshot taken by ingest). Always run it before rehearsing.
 
 ## LLM access

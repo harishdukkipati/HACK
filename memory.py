@@ -53,6 +53,10 @@ def configure() -> None:
             # Per-answer feedback analysis costs an extra LLM call per recall and
             # its schema is rejected by current Claude models. Not needed here.
             "AUTO_FEEDBACK": "false",
+            # Cognee's session cache stores every Q&A and feeds old answers back
+            # into later recalls as "Previous conversation", which can be stale
+            # (e.g. "A1 was never refunded"). Memory must come from the graph only.
+            "CACHING": "false",
             "LOG_LEVEL": os.environ.get("LOG_LEVEL", "ERROR"),
         }
     )
@@ -73,7 +77,9 @@ async def ingest() -> None:
 
 
 async def recall(question: str) -> list[str]:
-    """Ask Cognee for history and precedent. Returns plain-text results."""
+    """Ask Cognee for history and precedent. Returns the retrieved context
+    (source passages + graph facts) without asking an LLM to summarize it:
+    ~0.1s instead of ~3s, and the agent's own Claude call reads it anyway."""
     if not has_memory():
         return []
     configure()
@@ -81,11 +87,26 @@ async def recall(question: str) -> list[str]:
     from cognee.exceptions.exceptions import CogneeValidationError
 
     try:
-        results = await cognee.recall(question, datasets=[DATASET])
+        results = await cognee.recall(question, datasets=[DATASET], only_context=True)
     except CogneeValidationError:
         # Store exists but nothing was ever ingested into it.
         return []
-    return [_to_text(r) for r in results]
+    return [_strip_prompt(_to_text(r)) for r in results]
+
+
+async def warmup() -> None:
+    """First Cognee call in a process loads databases and the embedding model
+    (~5s). Do it once up front so the first real recall is fast."""
+    if has_memory():
+        await recall("warmup")
+
+
+def _strip_prompt(text: str) -> str:
+    """only_context results arrive wrapped in Cognee's answer prompt; keep the context."""
+    marker = "Context:\n"
+    if marker in text:
+        text = text.split(marker, 1)[1]
+    return text.strip().strip("`").strip()
 
 
 def has_memory() -> bool:
