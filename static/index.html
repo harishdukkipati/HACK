@@ -50,6 +50,14 @@ button { cursor: pointer; }
   border: 1px solid var(--line); border-radius: 999px; white-space: nowrap;
 }
 .session-chip b { color: var(--text); font-weight: 600; }
+.signin { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.signin select {
+  padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2);
+  color: var(--text); font-weight: 600; font-size: 13px; outline: none;
+}
+.acct.me { border-color: var(--tool); box-shadow: 0 0 0 1px var(--tool) inset; }
+.badge.me { background: var(--tool-bg); color: var(--tool); }
+.order .date { font-family: var(--mono); color: var(--faint); font-size: 11px; }
 .toggle {
   display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
   border: 1px solid var(--mem-line); background: var(--mem-bg); color: var(--mem); font-weight: 600; font-size: 13px;
@@ -249,9 +257,10 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 <header class="top">
   <div class="brand">
     <div class="brand-mark">P</div>
-    <div>Payments Ops Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
+    <div>Northwind Bank · Support Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
   </div>
   <div class="spacer"></div>
+  <label class="signin">Signed in as <select id="customer"></select></label>
   <span class="session-chip" id="sessionChip">session <b>…</b></span>
   <button class="toggle" id="memToggle" title="Turn long-term memory on or off (starts a new session)">
     <span class="knob"></span><span id="memLabel">Memory ON</span>
@@ -264,23 +273,22 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 
 <main class="grid" id="grid">
   <section class="col bank-col">
-    <div class="col-head"><span class="dot" style="background:var(--ok)"></span>Bank · SQLite</div>
+    <div class="col-head"><span class="dot" style="background:var(--ok)"></span>Back office · SQLite</div>
     <div class="col-body">
       <div class="bank-actions">
-        <button class="btn" id="addAcctBtn">+ Customer</button>
-        <button class="btn" id="addOrderBtn">+ Order</button>
+        <button class="btn" id="addAcctBtn">+ Open a customer account</button>
       </div>
       <div id="accounts"></div>
     </div>
   </section>
 
   <section class="col chat-col">
-    <div class="col-head"><span class="dot" style="background:var(--tool)"></span>Operator chat</div>
+    <div class="col-head"><span class="dot" style="background:var(--tool)"></span>Customer chat · <span id="chatWho" style="text-transform:none;letter-spacing:0;color:var(--text)"></span></div>
     <div class="col-body" id="chat"></div>
     <div class="composer">
       <div class="chips" id="chips"></div>
       <form class="input-row" id="form">
-        <textarea id="input" placeholder="Describe the customer request…" autocomplete="off"></textarea>
+        <textarea id="input" placeholder="Message Northwind support…" autocomplete="off"></textarea>
         <button class="btn primary" id="sendBtn" type="submit">Send</button>
       </form>
     </div>
@@ -298,33 +306,15 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 <div class="overlay" id="acctModal">
   <form class="modal" id="acctForm">
     <h3>Open a customer account</h3>
-    <p class="sub">A human/admin action, not an agent tool. The opening is also written to Cognee as this customer's first memory.</p>
+    <p class="sub">A back-office action, not an agent tool. The account comes with a few recent purchases (including a duplicate dinner charge to dispute), and the opening is written to Cognee as this customer's first memory.</p>
     <div class="row2">
       <div class="field"><label>Account #</label><input name="acct" type="number" min="100" max="99999" required></div>
       <div class="field"><label>Opening balance ($)</label><input name="balance" type="number" min="0" step="0.01" value="200" required></div>
     </div>
-    <div class="field"><label>Customer name</label><input name="name" maxlength="60" placeholder="Alex Kim" required></div>
+    <div class="field"><label>Customer name</label><input name="name" maxlength="60" placeholder="Your name" required></div>
     <div class="field"><label>Onboarding note (optional, goes to memory)</label><textarea name="note" rows="2" maxlength="300" placeholder="Prefers SMS. Moved from another bank after a fraud case."></textarea></div>
     <div class="form-err" id="acctErr"></div>
     <div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Open account</button></div>
-  </form>
-</div>
-
-<!-- add order -->
-<div class="overlay" id="orderModal">
-  <form class="modal" id="orderForm">
-    <h3>Record a purchase</h3>
-    <p class="sub">An order the customer could later dispute or ask to refund.</p>
-    <div class="row2">
-      <div class="field"><label>Order ID</label><input name="order_id" maxlength="8" placeholder="E1" required></div>
-      <div class="field"><label>Account #</label><input name="acct" type="number" required></div>
-    </div>
-    <div class="row2">
-      <div class="field"><label>Amount ($)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
-      <div class="field"><label>Description</label><input name="description" maxlength="80" placeholder="Concert tickets"></div>
-    </div>
-    <div class="form-err" id="orderErr"></div>
-    <div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add order</button></div>
   </form>
 </div>
 
@@ -352,12 +342,17 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
-const state = { sessionId: null, useMemory: true, busy: false, bank: null, prevBalances: {}, turn: 0, startedAt: null };
+const state = { sessionId: null, acct: 102, name: "", useMemory: true, busy: false, bank: null, prevBalances: {}, turn: 0, startedAt: null };
 
-const DEMO = [
-  ["1", "Refund A1 duplicate", "Priya (acct 102) was charged twice for order A1. Refund the duplicate $20."],
-  ["2", "Another refund on A1", "Priya wants another refund on A1."],
-  ["3", "Withdraw $400", "Priya wants to withdraw $400."],
+const DEMO_HARISH = [
+  ["1", "Double grocery charge", "hey I got charged twice for my groceries at FreshMart last week, can I get the extra 20 bucks back?"],
+  ["2", "Ask again (new session)", "hi, I was double charged at FreshMart for my groceries on Dec 12. can you refund the 20 dollars?"],
+  ["3", "Withdraw $400", "I'd like to withdraw $400 please"],
+];
+const DEMO_NEW = [
+  ["1", "Double dinner charge", "I think Luigi's charged me twice for dinner, can you refund one of them?"],
+  ["2", "Ask again (new session)", "Luigi's double charged me for dinner, can I get that refunded?"],
+  ["3", "What's my balance?", "what's my balance right now?"],
 ];
 
 // ---------- helpers ----------
@@ -419,20 +414,21 @@ function renderBank(bank) {
   el.innerHTML = bank.accounts.map(a => {
     const orders = ordersBy[a.acct] || [];
     return `
-      <div class="acct ${a.on_hold ? "held" : ""}" data-acct="${a.acct}">
+      <div class="acct ${a.on_hold ? "held" : ""} ${a.acct === state.acct ? "me" : ""}" data-acct="${a.acct}">
         <div class="acct-top">
           <span class="acct-name">${esc(a.name)}</span>
           <span class="acct-num">#${a.acct}</span>
         </div>
         <div class="balance">${usd(a.balance_cents)}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+          ${a.acct === state.acct ? `<span class="badge me">signed in</span>` : ""}
           ${a.on_hold ? `<span class="badge hold">● ON HOLD · human review</span>` : ""}
           ${!seeded.has(a.acct) ? `<span class="badge new">new today</span>` : ""}
         </div>
         ${orders.length ? `<div class="orders">${orders.map(o => `
           <div class="order">
             <span class="oid">${esc(o.order_id)}</span>
-            <span class="desc" title="${esc(o.description)}">${esc(o.description)}</span>
+            <span class="desc" title="${esc(o.description)}">${esc(o.description)} <span class="date">${esc((o.placed_on || "").slice(5))}</span></span>
             <span>${o.refunded_cents ? `<span class="badge ref">refunded ${usd(o.refunded_cents)}</span>` : `<span class="amt">${usd(o.amount_cents)}</span>`}</span>
           </div>`).join("")}</div>` : ""}
         ${a.on_hold ? `
@@ -452,6 +448,7 @@ function renderBank(bank) {
     }
     state.prevBalances[a.acct] = a.balance_cents;
   }
+  renderCustomers(bank.accounts);
   el.querySelectorAll("[data-approve]").forEach(f => f.addEventListener("submit", async e => {
     e.preventDefault();
     const amount = parseFloat(f.querySelector("input").value);
@@ -465,16 +462,20 @@ function renderBank(bank) {
 
 // ---------- session ----------
 async function newSession(useMemory = state.useMemory) {
-  const r = await api("/api/session", { use_memory: useMemory, previous: state.sessionId });
+  const r = await api("/api/session", { acct: state.acct, use_memory: useMemory, previous: state.sessionId });
   state.sessionId = r.session_id; state.useMemory = r.use_memory; state.turn = 0; state.startedAt = new Date();
+  state.name = r.name;
+  $("#chatWho").textContent = `${r.name} · #${r.acct}`;
+  renderChips();
+  if (state.bank) renderBank(state.bank);
   $("#memToggle").classList.toggle("off", !state.useMemory);
   $("#memLabel").textContent = state.useMemory ? "Memory ON" : "Memory OFF";
   $("#sessionChip").innerHTML = `session <b>${r.session_id}</b> · ${state.startedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   $("#chat").innerHTML = `
     <div class="session-banner ${state.useMemory ? "" : "nomem"}">
       ${state.useMemory
-        ? `New session <b>${r.session_id}</b> · empty chat history · only Cognee memory and the bank carry over`
-        : `New session <b>${r.session_id}</b> · memory OFF · the agent knows only what the bank tools return`}
+        ? `Signed in as <b>${esc(r.name)}</b> · new session <b>${r.session_id}</b> · empty chat history, only Cognee memory and the bank carry over`
+        : `Signed in as <b>${esc(r.name)}</b> · new session <b>${r.session_id}</b> · memory OFF, the assistant knows only what the bank tools return`}
     </div>`;
   $("#trace").innerHTML = "";
   addTraceNote(state.useMemory ? `Session ${r.session_id} started with an empty message list.` : `Session ${r.session_id} started without Cognee.`);
@@ -484,12 +485,23 @@ async function newSession(useMemory = state.useMemory) {
 function addMsg(role, html) {
   const div = document.createElement("div");
   div.className = `msg ${role}`;
-  div.innerHTML = `<div class="avatar">${role === "user" ? "You" : "AI"}</div><div class="bubble">${html}</div>`;
+  const initials = (state.name || "You").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  div.innerHTML = `<div class="avatar">${role === "user" ? esc(initials) : "NB"}</div><div class="bubble">${html}</div>`;
   $("#chat").appendChild(div);
   $("#chat").scrollTop = $("#chat").scrollHeight;
   return div;
 }
+function renderCustomers(accounts) {
+  const sel = $("#customer");
+  const want = accounts.map(a => `${a.acct}:${a.name}`).join("|");
+  if (sel.dataset.sig !== want) {
+    sel.innerHTML = accounts.map(a => `<option value="${a.acct}">${esc(a.name)} · #${a.acct}</option>`).join("");
+    sel.dataset.sig = want;
+  }
+  sel.value = String(state.acct);
+}
 function renderChips() {
+  const DEMO = state.acct === 102 ? DEMO_HARISH : DEMO_NEW;
   $("#chips").innerHTML = DEMO.map(([n, label, text]) => `<button class="chip" type="button" data-text="${esc(text)}"><b>${n}</b>${esc(label)}</button>`).join("");
   $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#input").value = c.dataset.text; $("#input").focus(); }));
 }
@@ -529,7 +541,7 @@ function renderContext(text, question) {
   return `<div class="ctx">${passages}${graph ? `<details><summary>Graph facts (${(graph.match(/ctx-line h"/g) || []).length} sections)</summary>${graph}</details>` : ""}</div>`;
 }
 const LABELS = {
-  get_balance: "Read balance", get_order: "Look up order", issue_refund: "Issue refund", process_withdrawal: "Withdraw",
+  get_balance: "Checking your balance", list_my_orders: "Looking at your purchases", request_review: "Sending for review", issue_refund: "Issue refund", process_withdrawal: "Withdraw",
   flag_account: "Flag account", add_note: "Add note", save_memory: "Save memory",
 };
 function fmtArgs(input) {
@@ -650,31 +662,10 @@ $("#acctForm").addEventListener("submit", async e => {
     const r = await api("/api/admin/account", { acct: +f.acct.value, name: f.name.value, balance: +f.balance.value, note: f.note.value });
     $("#acctModal").classList.remove("open"); f.reset();
     renderBank(await api("/api/bank"));
-    addTrace("save done", `<div class="k">◆ Admin · new customer written to Cognee</div><div class="v">${esc(r.memory_fact)}</div>`);
-    toast(`Opened #${r.acct} for ${r.name}`);
+    addTrace("save done", `<div class="k">◆ Back office · new customer written to Cognee</div><div class="v">${esc(r.memory_fact)}</div>`);
+    toast(`Opened #${r.acct} for ${r.name}. Pick them in "Signed in as" to chat as them.`);
   } catch (err) { $("#acctErr").textContent = err.message; }
 });
-$("#addOrderBtn").addEventListener("click", () => {
-  const ids = new Set((state.bank?.orders || []).map(o => o.order_id));
-  let n = 1; while (ids.has("E" + n)) n++;
-  const f = $("#orderForm");
-  f.order_id.value = "E" + n;
-  const accts = state.bank?.accounts || [];
-  f.acct.value = accts.length ? accts[accts.length - 1].acct : "";
-  $("#orderErr").textContent = "";
-  openModal("#orderModal");
-});
-$("#orderForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const f = e.target;
-  try {
-    const r = await api("/api/admin/order", { order_id: f.order_id.value, acct: +f.acct.value, amount: +f.amount.value, description: f.description.value });
-    $("#orderModal").classList.remove("open"); f.reset();
-    renderBank(await api("/api/bank"));
-    toast(`Order ${r.order_id} (${r.amount}) added to #${r.acct}`);
-  } catch (err) { $("#orderErr").textContent = err.message; }
-});
-
 // ---------- top bar ----------
 $("#form").addEventListener("submit", e => { e.preventDefault(); const t = $("#input").value; $("#input").value = ""; send(t); });
 $("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#form").requestSubmit(); } });
@@ -689,13 +680,19 @@ $("#memToggle").addEventListener("click", async () => {
   await newSession(!state.useMemory);
   toast(state.useMemory ? "Memory ON: new session with Cognee." : "Memory OFF: new session without Cognee.");
 });
+$("#customer").addEventListener("change", async e => {
+  if (state.busy) { e.target.value = String(state.acct); return toast("Wait for the current request to finish."); }
+  state.acct = +e.target.value;
+  await newSession();
+  toast(`Signed in as ${state.name}. New session, empty chat history.`);
+});
 $("#whyBtn").addEventListener("click", () => openModal("#whyModal"));
 $("#traceBtn").addEventListener("click", () => $("#grid").classList.toggle("show-trace"));
 $("#resetBtn").addEventListener("click", async () => {
   if (state.busy) return toast("Wait for the current request to finish.");
   if (!confirm("Reset the demo? This re-seeds the bank and restores memory to the post-ingest baseline.")) return;
   await api("/api/admin/reset-demo", {});
-  state.sessionId = null; state.prevBalances = {};
+  state.sessionId = null; state.prevBalances = {}; state.acct = 102;
   renderBank(await api("/api/bank"));
   await newSession(true);
   toast("Demo reset.");

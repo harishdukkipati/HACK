@@ -43,6 +43,7 @@ def bank_state() -> dict:
 
 
 class NewSession(BaseModel):
+    acct: int = 102
     use_memory: bool = True
     previous: str | None = None
 
@@ -87,8 +88,12 @@ async def new_session(body: NewSession):
         old = sessions.pop(body.previous)
         await old.flush()  # whatever the old session learned is in Cognee before we start
     sid = uuid.uuid4().hex[:8]
-    sessions[sid] = Agent(use_memory=body.use_memory)
-    return {"session_id": sid, "use_memory": body.use_memory}
+    try:
+        agent = Agent(body.acct, use_memory=body.use_memory)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    sessions[sid] = agent
+    return {"session_id": sid, "use_memory": body.use_memory, "acct": agent.acct, "name": agent.name}
 
 
 @app.post("/api/chat")
@@ -134,7 +139,10 @@ async def admin_account(body: AccountIn):
     r = bank.add_account(body.acct, body.name, body.balance)
     if not r["ok"]:
         raise HTTPException(400, r["error"])
-    fact = f"Account {r['acct']} was opened for {r['name']} with an opening balance of {r['balance']}. New customer, no disputes or refunds on file."
+    fact = (
+        f"{r['name']} (account {r['acct']}) opened an account today with an opening balance of {r['balance']}. "
+        "New customer, no disputes or refunds on file."
+    )
     if body.note.strip():
         fact += f" Onboarding note: {body.note.strip()[:300]}"
     memory.save_in_background(fact)  # new customers get a first line of history

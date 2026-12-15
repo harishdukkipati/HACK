@@ -21,7 +21,7 @@ def balance(db, acct):
 
 def test_get_balance(db):
     r = bank.get_balance(102, db_path=db)
-    assert r == {"ok": True, "acct": 102, "name": "Priya Shah", "balance": "$640.00", "on_hold": False}
+    assert r == {"ok": True, "acct": 102, "name": "Harish", "balance": "$640.00", "on_hold": False}
 
 
 @pytest.mark.parametrize("acct", [999, "abc", None])
@@ -150,8 +150,9 @@ def test_demo_priya_400_blocked_by_dispute_not_balance(db):
 
 
 def test_add_account_and_order_then_refund(db):
-    assert bank.add_account(106, "  Alex   Kim ", 150, db_path=db) == {
-        "ok": True, "acct": 106, "name": "Alex Kim", "balance": "$150.00"}
+    r = bank.add_account(106, "  Alex   Kim ", 150, db_path=db)
+    assert (r["ok"], r["name"], r["balance"], len(r["orders"])) == (True, "Alex Kim", "$150.00", 3)
+    assert len(bank.list_orders(106, db_path=db)["orders"]) == 3  # sample orders come with the account
     assert bank.add_order("e1", 106, 35.5, "Concert tickets", db_path=db)["order_id"] == "E1"
     assert bank.issue_refund("E1", 35.5, db_path=db)["new_balance"] == "$185.50"
 
@@ -185,6 +186,27 @@ def test_add_order_rejects(db, oid, acct, amt):
 
 def test_get_order(db):
     assert bank.get_order("a1", db_path=db) == {
-        "ok": True, "order_id": "A1", "acct": 102, "amount": "$20.00",
-        "description": "Duplicate charge: weekly grocery order"}
+        "ok": True, "acct": 102, "order_id": "A1", "description": "Weekly grocery order, FreshMart",
+        "amount": "$20.00", "placed_on": "2026-12-12"}
     assert bank.get_order("nope", db_path=db)["ok"] is False
+
+
+def test_list_orders_newest_first_without_refund_status(db):
+    bank.issue_refund("A1", 20, db_path=db)
+    orders = bank.list_orders(102, db_path=db)["orders"]
+    assert [o["order_id"] for o in orders] == ["A0", "A1", "A3", "A2"]
+    assert all("refund" not in k for o in orders for k in o)
+
+
+def test_customer_cannot_touch_another_accounts_order(db):
+    assert bank.get_order("B2", acct=102, db_path=db)["ok"] is False
+    r = bank.issue_refund("B2", 10, acct=102, db_path=db)  # Marcus's laptop
+    assert r["ok"] is False and "not found on this account" in r["error"]
+    assert bank.issue_refund("A1", 20, acct=102, db_path=db)["ok"]
+
+
+def test_duplicate_grocery_charge_two_identical_orders(db):
+    """A0 and A1 are the same $20 FreshMart charge. The bank allows refunding
+    each once, so only memory knows the duplicate was already resolved."""
+    assert bank.issue_refund("A1", 20, db_path=db)["ok"]
+    assert bank.issue_refund("A0", 20, db_path=db)["ok"]  # a true double refund; DB can't tell

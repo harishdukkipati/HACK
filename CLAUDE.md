@@ -19,17 +19,24 @@
 ## Fake bank (bank.py)
 - SQLite at ./bank.db (gitignored), money in integer cents. `python app.py reset-bank` re-seeds; `python app.py bank` shows state; tests in tests/ (`python -m pytest -q tests`).
 - Tools return {"ok": True, ...} or {"ok": False, "error": ...}; rules live in the tool code, never only in the prompt.
-- Decision: Priya (102) starts at $640, not the plan's $340. With $340, the demo's $400 withdrawal after the A1 refund ($360) failed on insufficient funds, so the dispute rule never showed. At $640 only the dispute memory blocks it.
+- Customer 102 is Harish (renamed from the plan's Priya at the user's request). Decision: 102 starts at $640, not the plan's $340. With $340, the demo's $400 withdrawal after the A1 refund ($360) failed on insufficient funds, so the dispute rule never showed. At $640 only the dispute memory blocks it.
 - process_withdrawal treats a dispute as on file if the agent recalled one (dispute_on_file=True) or a refund exists in the DB for that account. Approval for large post-dispute withdrawals is human-only (`python app.py approve <acct> <amt>`), never an agent tool.
 
 ## Agent (agent.py)
 - Manual async tool loop on the Messages API (claude-opus-5-5, effort medium, server-side refusal fallback). Async so Cognee and Claude share one event loop. Messages reset every run; only Cognee and the bank carry state.
 - Every step goes through an on_event callback (tool_call, tool_result, memory_recalled, memory_saved, final) so the CLI and the UI render the same stream.
 - Enforced in code: refunds/withdrawals are refused unless recall_memory ran for that account in this chat; successful actions, flags and notes are auto-saved to Cognee.
-- `--no-memory` drops recall/save tools and uses a memory-free prompt. Contrast: on a fresh bank it lets Priya's $400 withdrawal through (doesn't know the Nov 18 dispute); with memory it flags the account.
+- `--no-memory` drops recall/save tools and uses a memory-free prompt. Contrast: on a fresh bank it lets Harish's $400 withdrawal through (doesn't know the Nov 18 dispute); with memory it flags the account.
 - Speed: recall uses only_context=True (raw passages + graph facts, ~0.1s, no LLM); saves run in the background (one at a time, ~7s each) and recall_memory waits for pending saves first; warmup() preloads Cognee (~5s) at chat start. The rest of a turn is the Opus tool loop itself.
 - CACHING=false in memory.py: Cognee's session cache replayed old Q&A as "Previous conversation" context, which can be stale. Do not re-enable it; never put a lookup cache in front of memory either.
 - `python app.py reset-demo` re-seeds the bank and restores memory from cognee_store_clean (snapshot taken by ingest). Always run it before rehearsing.
+
+## Customer-facing (first person)
+- The chat is the customer's own app: Agent(acct) is locked to the signed-in account; tools take no account argument, and bank.issue_refund/get_order(acct=...) refuse orders from other accounts.
+- Customers describe purchases in words; list_my_orders gives merchant/amount/date (no refund status) and the agent matches. Order IDs are internal and never shown.
+- Harish's duplicate charge is two identical $20 FreshMart orders (A0, A1) on Dec 12. The bank would allow refunding each once, so only memory knows the duplicate was already resolved.
+- New accounts (+ Open a customer account) come with 3 sample orders incl. a duplicate Luigi's dinner charge; no manual order entry.
+- Known gap: recall returns context for all customers; the prompt forbids revealing others, but it is not enforced in code.
 
 ## Web UI (server.py + static/index.html)
 - `python server.py`, open http://127.0.0.1:8000. FastAPI, one event loop shared by Cognee, the bank and the agent. /api/chat streams the agent's on_event events as NDJSON; the page renders bank (left), chat (middle), trace of memory + tools (right).

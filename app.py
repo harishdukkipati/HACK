@@ -6,8 +6,8 @@
   python app.py bank                   show accounts, orders, refunds, flags, notes
   python app.py approve <acct> <amt>   human approval for one large withdrawal
   python app.py reset-demo             fresh bank + memory as it was right after ingest
-  python app.py chat [--no-memory]     talk to the agent (empty history every run)
-  python app.py say "<msg>" [--no-memory]  one message to a fresh agent, then exit
+  python app.py chat [--as 102] [--no-memory]        chat as a signed-in customer (empty history every run)
+  python app.py say "<msg>" [--as 102] [--no-memory]  one message to a fresh agent, then exit
 """
 
 import asyncio
@@ -57,7 +57,11 @@ def print_event(e: dict) -> None:
         print(f"{color}     {'ok' if r.get('ok') else 'REFUSED'}: {body}{RESET}")
     elif t == "memory_recalled":
         for m in e["results"] or ["(nothing found)"]:
-            print(f"{MAGENTA}     memory: {m}{RESET}")
+            passages = m.split("## Relevant entities")[0].replace("## Relevant passages", "").strip()
+            lines = [l for l in passages.splitlines() if l.strip() and l.strip() != "---"]
+            print(f"{MAGENTA}     memory ({len(lines)} passage lines + graph facts):{RESET}")
+            for l in lines[:12]:
+                print(f"{MAGENTA}       {l}{RESET}")
     elif t == "memory_saving":
         print(f"{MAGENTA}     saving to memory (background): {e['text']}{RESET}")
     elif t == "memory_saved":
@@ -68,13 +72,13 @@ def print_event(e: dict) -> None:
         print(f"\n{BOLD}Copilot:{RESET} {e['text']}\n")
 
 
-async def chat(use_memory: bool) -> None:
+async def chat(acct: int, use_memory: bool) -> None:
     from agent import Agent
 
-    agent = Agent(use_memory=use_memory)
+    agent = Agent(acct, use_memory=use_memory)
     await agent.warmup()
     mode = "with memory" if use_memory else "WITHOUT memory (no Cognee)"
-    print(f"{BOLD}Payments Ops Copilot{RESET} - new session, empty chat history, {mode}. Ctrl-D to quit.\n")
+    print(f"{BOLD}Northwind Bank support{RESET} - signed in as {agent.name} (#{acct}), new session, {mode}. Ctrl-D to quit.\n")
     while True:
         try:
             text = (await asyncio.to_thread(input, f"{BOLD}you> {RESET}")).strip()
@@ -88,10 +92,10 @@ async def chat(use_memory: bool) -> None:
             await agent.send(text, print_event)
 
 
-async def say(text: str, use_memory: bool) -> None:
+async def say(text: str, acct: int, use_memory: bool) -> None:
     from agent import Agent
 
-    agent = Agent(use_memory=use_memory)
+    agent = Agent(acct, use_memory=use_memory)
     await agent.warmup()
     print(f"{BOLD}you>{RESET} {text}")
     await agent.send(text, print_event)
@@ -107,7 +111,7 @@ def main() -> None:
         memory.snapshot_clean()
         print("Ingested:", ", ".join(p.name for p in memory.DATA_FILES), "(saved as the clean demo baseline)")
     elif cmd == "ask":
-        question = " ".join(args) or "What happened with Priya Shah's account?"
+        question = " ".join(args) or "What happened with Harish's account?"
         results = asyncio.run(memory.recall(question))
         if not results:
             print("No memory found. Run `python app.py ingest` first.")
@@ -123,11 +127,20 @@ def main() -> None:
         print("Demo reset: bank re-seeded, memory restored to the post-ingest baseline.")
     elif cmd == "bank":
         show_bank()
-    elif cmd == "chat":
-        asyncio.run(chat(use_memory="--no-memory" not in args))
-    elif cmd == "say" and args:
+    elif cmd in ("chat", "say"):
         use_memory = "--no-memory" not in args
-        asyncio.run(say(" ".join(a for a in args if a != "--no-memory"), use_memory))
+        acct = 102
+        if "--as" in args:
+            i = args.index("--as")
+            acct = int(args[i + 1])
+            args = args[:i] + args[i + 2 :]
+        rest = [a for a in args if a != "--no-memory"]
+        if cmd == "chat":
+            asyncio.run(chat(acct, use_memory))
+        elif rest:
+            asyncio.run(say(" ".join(rest), acct, use_memory))
+        else:
+            raise SystemExit(__doc__)
     elif cmd == "approve" and len(args) == 2:
         print(bank.approve_withdrawal(args[0], args[1]))
     else:

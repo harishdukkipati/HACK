@@ -14,7 +14,7 @@ Rules (the agent cannot talk its way past these):
 """
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent / "bank.db"
@@ -22,20 +22,23 @@ DB_PATH = Path(__file__).resolve().parent / "bank.db"
 LARGE_WITHDRAWAL_CENTS = 300_00
 
 SEED_ACCOUNTS = [
-    (102, "Priya Shah", 640_00),
+    (102, "Harish", 640_00),
     (103, "Marcus Lee", 1250_00),
     (104, "Dana Ortiz", 90_00),
     (105, "Sam Patel", 25_00),
 ]
 
 SEED_ORDERS = [
-    # (order_id, acct, cents, description)
-    ("A1", 102, 20_00, "Duplicate charge: weekly grocery order"),
-    ("A2", 102, 64_50, "Weekly grocery order"),
-    ("B2", 103, 899_00, "Laptop, electronics store"),
-    ("B3", 103, 129_99, "Wireless headphones"),
-    ("C1", 104, 45_00, "First order: home goods"),
-    ("D1", 105, 12_00, "Coffee subscription"),
+    # (order_id, acct, cents, description, placed_on). Order IDs are internal:
+    # customers describe purchases in their own words and the agent matches them.
+    ("A0", 102, 20_00, "Weekly grocery order, FreshMart", "2026-12-12"),
+    ("A1", 102, 20_00, "Weekly grocery order, FreshMart", "2026-12-12"),  # the duplicate charge
+    ("A2", 102, 64_50, "Weekly grocery order, FreshMart", "2026-12-05"),
+    ("A3", 102, 18_99, "Movie tickets", "2026-12-10"),
+    ("B2", 103, 899_00, "Laptop, electronics store", "2026-12-02"),
+    ("B3", 103, 129_99, "Wireless headphones", "2026-12-09"),
+    ("C1", 104, 45_00, "Home goods", "2026-12-03"),
+    ("D1", 105, 12_00, "Coffee subscription", "2026-12-01"),
 ]
 
 SCHEMA = """
@@ -49,7 +52,8 @@ CREATE TABLE orders (
     order_id TEXT PRIMARY KEY,
     acct INTEGER NOT NULL REFERENCES accounts(acct),
     amount_cents INTEGER NOT NULL,
-    description TEXT NOT NULL
+    description TEXT NOT NULL,
+    placed_on TEXT NOT NULL
 );
 CREATE TABLE refunds (
     order_id TEXT PRIMARY KEY REFERENCES orders(order_id),  -- one refund per order
@@ -150,7 +154,7 @@ def reset(db_path: Path | None = None) -> None:
     with conn:
         conn.executescript(SCHEMA)
         conn.executemany("INSERT INTO accounts (acct, name, balance_cents) VALUES (?, ?, ?)", SEED_ACCOUNTS)
-        conn.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", SEED_ORDERS)
+        conn.executemany("INSERT INTO orders VALUES (?, ?, ?, ?, ?)", SEED_ORDERS)
     conn.close()
 
 
@@ -169,30 +173,51 @@ def get_balance(conn, acct):
     }
 
 
-@_tool
-def get_order(conn, order_id):
-    """Order details: owner, amount, description. Refund history is not shown
-    here; it lives in the refund ledger that issue_refund guards, and in memory."""
+def _order_row(conn, order_id, acct=None) -> sqlite3.Row:
+    """Fetch an order. With `acct`, the order must belong to that account: a
+    signed-in customer can never touch someone else's order."""
     order_id = str(order_id).strip().upper()
     order = conn.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-    if order is None:
-        raise BankError(f"Order {order_id} does not exist.")
+    if order is None or (acct is not None and order["acct"] != int(acct)):
+        raise BankError(f"Order {order_id} was not found on this account.")
+    return order
+
+
+def _order_dict(order) -> dict:
     return {
-        "order_id": order_id,
-        "acct": order["acct"],
-        "amount": _dollars(order["amount_cents"]),
+        "order_id": order["order_id"],
         "description": order["description"],
+        "amount": _dollars(order["amount_cents"]),
+        "placed_on": order["placed_on"],
     }
 
 
 @_tool
-def issue_refund(conn, order_id, amount):
-    """Refund an order and credit the customer's balance."""
-    order_id = str(order_id).strip().upper()
+def get_order(conn, order_id, acct=None):
+    """Order details. Refund history is not shown here; it lives in the refund
+    ledger that issue_refund guards, and in memory."""
+    order = _order_row(conn, order_id, acct)
+    return {"acct": order["acct"], **_order_dict(order)}
+
+
+@_tool
+def list_orders(conn, acct):
+    """An account's purchases, newest first, so the agent can match what the
+    customer describes ("my groceries last week") to an order. No refund status."""
+    row = _account(conn, acct)
+    orders = conn.execute(
+        "SELECT * FROM orders WHERE acct = ? ORDER BY placed_on DESC, order_id", (row["acct"],)
+    ).fetchall()
+    return {"acct": row["acct"], "orders": [_order_dict(o) for o in orders]}
+
+
+@_tool
+def issue_refund(conn, order_id, amount, acct=None):
+    """Refund an order and credit the customer's balance. With `acct`, the
+    order must belong to that account."""
     cents = _cents(amount)
-    order = conn.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-    if order is None:
-        raise BankError(f"Order {order_id} does not exist.")
+    order = _order_row(conn, order_id, acct)
+    order_id = order["order_id"]
     prior = conn.execute("SELECT * FROM refunds WHERE order_id = ?", (order_id,)).fetchone()
     if prior is not None:
         raise BankError(
@@ -209,6 +234,8 @@ def issue_refund(conn, order_id, amount):
     return {
         "order_id": order_id,
         "acct": order["acct"],
+        "description": order["description"],
+        "placed_on": order["placed_on"],
         "refunded": _dollars(cents),
         "new_balance": _dollars(new_balance),
     }
@@ -319,11 +346,26 @@ def add_account(conn, acct, name, balance):
     if conn.execute("SELECT 1 FROM accounts WHERE acct = ?", (acct,)).fetchone():
         raise BankError(f"Account {acct} already exists.")
     conn.execute("INSERT INTO accounts (acct, name, balance_cents) VALUES (?, ?, ?)", (acct, name, cents))
-    return {"acct": acct, "name": name, "balance": _dollars(cents)}
+    today = date.today()
+    samples = [
+        (f"{acct}A", 15_99, "Streaming subscription", today - timedelta(days=6)),
+        (f"{acct}B", 48_20, "Dinner, Luigi's Trattoria", today - timedelta(days=2)),
+        (f"{acct}C", 48_20, "Dinner, Luigi's Trattoria", today - timedelta(days=2)),  # a duplicate to dispute
+    ]
+    conn.executemany(
+        "INSERT INTO orders VALUES (?, ?, ?, ?, ?)",
+        [(oid, acct, c, d, day.isoformat()) for oid, c, d, day in samples],
+    )
+    return {
+        "acct": acct,
+        "name": name,
+        "balance": _dollars(cents),
+        "orders": [f"{d} {_dollars(c)} on {day:%b %d}" for _, c, d, day in samples],
+    }
 
 
 @_tool
-def add_order(conn, order_id, acct, amount, description):
+def add_order(conn, order_id, acct, amount, description, placed_on=None):
     """Admin: record a purchase (an order the customer may later dispute). Not an agent tool."""
     order_id = str(order_id or "").strip().upper()
     if not (1 <= len(order_id) <= 8 and order_id.isalnum()):
@@ -333,7 +375,8 @@ def add_order(conn, order_id, acct, amount, description):
     description = " ".join(str(description or "").split())[:80] or "Purchase"
     if conn.execute("SELECT 1 FROM orders WHERE order_id = ?", (order_id,)).fetchone():
         raise BankError(f"Order {order_id} already exists.")
-    conn.execute("INSERT INTO orders VALUES (?, ?, ?, ?)", (order_id, row["acct"], cents, description))
+    placed_on = placed_on or date.today().isoformat()
+    conn.execute("INSERT INTO orders VALUES (?, ?, ?, ?, ?)", (order_id, row["acct"], cents, description, placed_on))
     return {"order_id": order_id, "acct": row["acct"], "amount": _dollars(cents), "description": description}
 
 
@@ -344,8 +387,8 @@ def snapshot(db_path: Path | None = None) -> dict:
         return {
             "accounts": q("SELECT acct, name, balance_cents, on_hold FROM accounts ORDER BY acct"),
             "orders": q(
-                "SELECT o.order_id, o.acct, o.amount_cents, o.description, r.amount_cents AS refunded_cents "
-                "FROM orders o LEFT JOIN refunds r USING (order_id) ORDER BY o.order_id"
+                "SELECT o.order_id, o.acct, o.amount_cents, o.description, o.placed_on, r.amount_cents AS refunded_cents "
+                "FROM orders o LEFT JOIN refunds r USING (order_id) ORDER BY o.acct, o.placed_on DESC, o.order_id"
             ),
             "withdrawals": q("SELECT * FROM withdrawals ORDER BY id"),
             "approvals": q("SELECT * FROM approvals ORDER BY id"),
