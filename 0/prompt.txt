@@ -1,0 +1,1 @@
+ya let's just make it $640, and then also ya tell me how I can test the SQLlite and what I'm supposed to see
