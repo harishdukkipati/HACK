@@ -1,0 +1,1 @@
+[Image #6] - change UI in top left corner just say PAYMENT in that purple font, UI is cooked. Also it should hide other people's balances. It should only show the balance to which you are signed in. Okay now how do I create the demo video.
