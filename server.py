@@ -9,6 +9,8 @@ prints), so the browser can show each tool call and memory hit as it happens.
 
 import asyncio
 import json
+import os
+import sys
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -186,7 +188,17 @@ async def reset_demo():
     sessions.clear()
     bank.reset()
     memory.restore_clean()
-    return {"ok": True}
+    # Cognee keeps its database files open, and an open file still reads the
+    # old (deleted) data after the swap. Restart this process so Cognee opens
+    # the clean baseline. The page waits for the server to come back.
+    asyncio.get_running_loop().call_later(0.5, _restart)
+    return {"ok": True, "restarting": True}
+
+
+def _restart() -> None:
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
 
 
 if __name__ == "__main__":

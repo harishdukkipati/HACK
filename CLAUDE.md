@@ -40,6 +40,7 @@
 
 ## Web UI (server.py + static/index.html)
 - `python server.py`, open http://127.0.0.1:8000. FastAPI, one event loop shared by Cognee, the bank and the agent. /api/chat streams the agent's on_event events as NDJSON; the page renders bank (left), chat (middle), trace of memory + tools (right).
+- Reset demo restarts the server process (os.execv): Cognee keeps its DB files open, so swapping cognee_store under a live process keeps serving the old, deleted data. The page polls until the server is back.
 - New session = new Agent with empty messages (the fresh-start demo). Memory toggle starts a new session with or without Cognee. Reset demo = reset-demo.
 - Admin-only (UI forms, never agent tools): add_account (also writes an onboarding fact to Cognee), add_order, approve_withdrawal.
 - get_order (agent tool) shows owner/amount/description but not refund status on purpose: refund history lives in the ledger that issue_refund guards, and in memory.

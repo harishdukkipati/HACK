@@ -699,7 +699,15 @@ $("#traceBtn").addEventListener("click", () => $("#grid").classList.toggle("show
 $("#resetBtn").addEventListener("click", async () => {
   if (state.busy) return toast("Wait for the current request to finish.");
   if (!confirm("Reset the demo? This re-seeds the bank and restores memory to the post-ingest baseline.")) return;
-  await api("/api/admin/reset-demo", {});
+  $("#resetBtn").disabled = true;
+  toast("Resetting: restarting the server with clean memory…");
+  try {
+    await api("/api/admin/reset-demo", {});
+    await new Promise(r => setTimeout(r, 1500));
+    for (let i = 0; i < 40; i++) {  // wait for the restarted server (~5s warmup)
+      try { await api("/api/bank"); break; } catch { await new Promise(r => setTimeout(r, 1000)); }
+    }
+  } finally { $("#resetBtn").disabled = false; }
   state.sessionId = null; state.prevBalances = {}; state.acct = 102;
   renderBank(await api(`/api/bank?acct=${state.acct}`));
   await newSession(true);
