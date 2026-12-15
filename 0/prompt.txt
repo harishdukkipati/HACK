@@ -1,0 +1,321 @@
+wait hold on can't we use AIsa for fake data? Like web scrape something? Idk if this is a bad idea though. With AIsa we can possibly add a lot more data. We have time so it's fine no need to rush
+
+---
+
+ok wait that's fair sorry I didn't look at the restrictions that much. Okay so just so I'm understanding correctly are we going to add the mock data into SQLite right now? Cause we need to store the data in the fake bank right?
+
+---
+
+wait sorry how do I test the memory thing on my own that you just built
+
+---
+
+harishdukkipati$ rm -rf cognee_store
+((.venv) ) MacBook-Pro-3:HACK harishdukkipati$ python app.py ask "Has Priya had any disputes?"
+
+2026-12-15T20:38:15.499266 [error    ] RecallPreconditionError raised (Status code: 422): Recall prerequisites not met: no database/default user found. Initialize Cognee before recalling by:
+- running `await cognee.add(...)` followed by `await cognee.cognify()`. [cognee.shared.logging_utils]
+
+2026-12-15T20:38:15.500723 [error    ] Exception                      [cognee.shared.logging_utils] exception_message='RecallPreconditionError: Recall prerequisites not met: no database/default user found. Initialize Cognee before recalling by:\n- running `await cognee.add(...)` followed by `await cognee.cognify()`. (Status code: 422)' exception_type=CogneeValidationError traceback=True
+╭───────────────────────── Traceback (most recent call last) ──────────────────────────╮
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ engine/base.py:149 in __init__                                                       │
+│                                                                                      │
+│    146 │   │                                                                         │
+│    147 │   │   if connection is None:                                                │
+│    148 │   │   │   try:                                                              │
+│ ❱  149 │   │   │   │   self._dbapi_connection = engine.raw_connection()              │
+│    150 │   │   │   except dialect.loaded_dbapi.Error as err:                         │
+│    151 │   │   │   │   Connection._handle_dbapi_exception_noconnection(              │
+│    152 │   │   │   │   │   err, dialect, engine                                      │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ engine/base.py:3335 in raw_connection                                                │
+│                                                                                      │
+│   3332 │   │   │   :ref:`dbapi_connections`                                          │
+│   3333 │   │                                                                         │
+│   3334 │   │   """                                                                   │
+│ ❱ 3335 │   │   return self.pool.connect()                                            │
+│   3336                                                                               │
+│   3337                                                                               │
+│   3338 class OptionEngineMixin(log.Identified):                                      │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:463 in connect                                                          │
+│                                                                                      │
+│    460 │   │   the pool.                                                             │
+│    461 │   │                                                                         │
+│    462 │   │   """                                                                   │
+│ ❱  463 │   │   return _ConnectionFairy._checkout(self)                               │
+│    464 │                                                                             │
+│    465 │   def _return_conn(self, record: ConnectionPoolEntry) -> None:              │
+│    466 │   │   """Given a _ConnectionRecord, return it to the :class:`_pool.Pool`.   │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:1341 in _checkout                                                       │
+│                                                                                      │
+│   1338 │   │   fairy: Optional[_ConnectionFairy] = None,                             │
+│   1339 │   ) -> _ConnectionFairy:                                                    │
+│   1340 │   │   if not fairy:                                                         │
+│ ❱ 1341 │   │   │   fairy = _ConnectionRecord.checkout(pool)                          │
+│   1342 │   │   │                                                                     │
+│   1343 │   │   │   if threadconns is not None:                                       │
+│   1344 │   │   │   │   threadconns.current = weakref.ref(fairy)                      │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:727 in checkout                                                         │
+│                                                                                      │
+│    724 │   │   if TYPE_CHECKING:                                                     │
+│    725 │   │   │   rec = cast(_ConnectionRecord, pool._do_get())                     │
+│    726 │   │   else:                                                                 │
+│ ❱  727 │   │   │   rec = pool._do_get()                                              │
+│    728 │   │                                                                         │
+│    729 │   │   try:                                                                  │
+│    730 │   │   │   dbapi_connection = rec.get_connection()                           │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/impl.py:307 in _do_get                                                          │
+│                                                                                      │
+│   304 │   │   record.close()                                                         │
+│   305 │                                                                              │
+│   306 │   def _do_get(self) -> ConnectionPoolEntry:                                  │
+│ ❱ 307 │   │   return self._create_connection()                                       │
+│   308 │                                                                              │
+│   309 │   def recreate(self) -> NullPool:                                            │
+│   310 │   │   self.logger.info("Pool recreating")                                    │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:404 in _create_connection                                               │
+│                                                                                      │
+│    401 │   def _create_connection(self) -> ConnectionPoolEntry:                      │
+│    402 │   │   """Called by subclasses to create a new ConnectionRecord."""          │
+│    403 │   │                                                                         │
+│ ❱  404 │   │   return _ConnectionRecord(self)                                        │
+│    405 │                                                                             │
+│    406 │   def _invalidate(                                                          │
+│    407 │   │   self,                                                                 │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:689 in __init__                                                         │
+│                                                                                      │
+│    686 │   │                                                                         │
+│    687 │   │   self.__pool = pool                                                    │
+│    688 │   │   if connect:                                                           │
+│ ❱  689 │   │   │   self.__connect()                                                  │
+│    690 │   │   self.finalize_callback = deque()                                      │
+│    691 │                                                                             │
+│    692 │   dbapi_connection: Optional[DBAPIConnection]                               │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:936 in __connect                                                        │
+│                                                                                      │
+│    933 │   │   │   pool.logger.debug("Created new connection %r", connection)        │
+│    934 │   │   │   self.fresh = True                                                 │
+│    935 │   │   except BaseException as e:                                            │
+│ ❱  936 │   │   │   with util.safe_reraise():                                         │
+│    937 │   │   │   │   pool.logger.debug("Error on connect(): %s", e)                │
+│    938 │   │   else:                                                                 │
+│    939 │   │   │   try:                                                              │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ util/langhelpers.py:122 in __exit__                                                  │
+│                                                                                      │
+│    119 │   │   │   exc_type, exc_value, exc_tb = self._exc_info                      │
+│    120 │   │   │   assert exc_value is not None                                      │
+│    121 │   │   │   self._exc_info = None  # remove potential circular references     │
+│ ❱  122 │   │   │   raise exc_value.with_traceback(exc_tb)                            │
+│    123 │   │   else:                                                                 │
+│    124 │   │   │   self._exc_info = None  # remove potential circular references     │
+│    125 │   │   │   assert value is not None                                          │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ pool/base.py:932 in __connect                                                        │
+│                                                                                      │
+│    929 │   │   self.dbapi_connection = None                                          │
+│    930 │   │   try:                                                                  │
+│    931 │   │   │   self.starttime = time.time()                                      │
+│ ❱  932 │   │   │   self.dbapi_connection = connection = pool._invoke_creator(self)   │
+│    933 │   │   │   pool.logger.debug("Created new connection %r", connection)        │
+│    934 │   │   │   self.fresh = True                                                 │
+│    935 │   │   except BaseException as e:                                            │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ engine/create.py:667 in connect                                                      │
+│                                                                                      │
+│   664 │   │   │   │   │   │   return connection                                      │
+│   665 │   │   │   │   return dialect.connect(*mutable_cargs, **mutable_cparams)      │
+│   666 │   │   │   else:                                                              │
+│ ❱ 667 │   │   │   │   return dialect.connect(*cargs_tup, **cparams)                  │
+│   668 │   │                                                                          │
+│   669 │   │   creator = pop_kwarg("creator", connect)                                │
+│   670                                                                                │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ engine/default.py:642 in connect                                                     │
+│                                                                                      │
+│    639 │                                                                             │
+│    640 │   def connect(self, *cargs: Any, **cparams: Any) -> DBAPIConnection:        │
+│    641 │   │   # inherits the docstring from interfaces.Dialect.connect              │
+│ ❱  642 │   │   return self.loaded_dbapi.connect(*cargs, **cparams)  # type:          │
+│        ignore[no-any-return]  # NOQA: E501                                           │
+│    643 │                                                                             │
+│    644 │   def create_connect_args(self, url: URL) -> ConnectArgsType:               │
+│    645 │   │   # inherits the docstring from interfaces.Dialect.create_connect_args  │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ dialects/sqlite/aiosqlite.py:480 in connect                                          │
+│                                                                                      │
+│   477 │   │   else:                                                                  │
+│   478 │   │   │   return AsyncAdapt_aiosqlite_connection(                            │
+│   479 │   │   │   │   self,                                                          │
+│ ❱ 480 │   │   │   │   await_only(connection),                                        │
+│   481 │   │   │   )                                                                  │
+│   482                                                                                │
+│   483                                                                                │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ util/_concurrency_py3k.py:132 in await_only                                          │
+│                                                                                      │
+│   129 │   # a coroutine to run. Once the awaitable is done, the driver greenlet      │
+│   130 │   # switches back to this greenlet with the result of awaitable that is      │
+│   131 │   # then returned to the caller (or raised as error)                         │
+│ ❱ 132 │   return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr │
+│       # noqa: E501                                                                   │
+│   133                                                                                │
+│   134                                                                                │
+│   135 def await_fallback(awaitable: Awaitable[_T]) -> _T:                            │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ util/_concurrency_py3k.py:196 in greenlet_spawn                                      │
+│                                                                                      │
+│   193 │   │   try:                                                                   │
+│   194 │   │   │   # wait for a coroutine from await_only and then return its         │
+│   195 │   │   │   # result back to it.                                               │
+│ ❱ 196 │   │   │   value = await result                                               │
+│   197 │   │   except BaseException:                                                  │
+│   198 │   │   │   # this allows an exception to be raised within                     │
+│   199 │   │   │   # the moderated greenlet so that it can continue                   │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/aiosqlite/c │
+│ ore.py:168 in _connect                                                               │
+│                                                                                      │
+│   165 │   │   │   try:                                                               │
+│   166 │   │   │   │   future = asyncio.get_event_loop().create_future()              │
+│   167 │   │   │   │   self._tx.put_nowait((future, self._connector))                 │
+│ ❱ 168 │   │   │   │   self._connection = await future                                │
+│   169 │   │   │   except BaseException:                                              │
+│   170 │   │   │   │   self.stop()                                                    │
+│   171 │   │   │   │   self._connection = None                                        │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/aiosqlite/c │
+│ ore.py:63 in _connection_worker_thread                                               │
+│                                                                                      │
+│    60 │   │                                                                          │
+│    61 │   │   try:                                                                   │
+│    62 │   │   │   LOG.debug("executing %s", function)                                │
+│ ❱  63 │   │   │   result = function()                                                │
+│    64 │   │   │                                                                      │
+│    65 │   │   │   if future:                                                         │
+│    66 │   │   │   │   future.get_loop().call_soon_threadsafe(set_result, future, res │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/aiosqlite/c │
+│ ore.py:466 in connector                                                              │
+│                                                                                      │
+│   463 │   │   else:                                                                  │
+│   464 │   │   │   loc = str(database)                                                │
+│   465 │   │                                                                          │
+│ ❱ 466 │   │   return sqlite3.connect(loc, **kwargs)                                  │
+│   467 │                                                                              │
+│   468 │   return Connection(connector, iter_chunk_size)                              │
+│   469                                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────╯
+OperationalError: unable to open database file
+
+The above exception was the direct cause of the following exception:
+
+╭───────────────────────── Traceback (most recent call last) ──────────────────────────╮
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/cognee/modu │
+│ les/users/methods/get_default_user.py:28 in get_default_user                         │
+│                                                                                      │
+│   25 │   │   │   │   .where(User.email == default_email)                             │
+│   26 │   │   │   )                                                                   │
+│   27 │   │   │                                                                       │
+│ ❱ 28 │   │   │   result = await session.execute(query)                               │
+│   29 │   │   │   user = result.scalars().first()                                     │
+│   30 │   │                                                                           │
+│   31 │   │   # Our session is closed here (the `async with` has exited), so          │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ ext/asyncio/session.py:449 in execute                                                │
+│                                                                                      │
+│    446 │   │   else:                                                                 │
+│    447 │   │   │   execution_options = _EXECUTE_OPTIONS                              │
+│    448 │   │                                                                         │
+│ ❱  449 │   │   result = await greenlet_spawn(                                        │
+│    450 │   │   │   self.sync_session.execute,                                        │
+│    451 │   │   │   statement,                                                        │
+│    452 │   │   │   params=params,                                                    │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ util/_concurrency_py3k.py:201 in greenlet_spawn                                      │
+│                                                                                      │
+│   198 │   │   │   # this allows an exception to be raised within                     │
+│   199 │   │   │   # the moderated greenlet so that it can continue                   │
+│   200 │   │   │   # its expected flow.                                               │
+│ ❱ 201 │   │   │   result = context.throw(*sys.exc_info())                            │
+│   202 │   │   else:                                                                  │
+│   203 │   │   │   result = context.switch(value)                                     │
+│   204                                                                                │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ orm/session.py:2373 in execute                                                       │
+│                                                                                      │
+│   2370 │   │                                                                         │
+│   2371 │   │                                                                         │
+│   2372 │   │   """                                                                   │
+│ ❱ 2373 │   │   return self._execute_internal(                                        │
+│   2374 │   │   │   statement,                                                        │
+│   2375 │   │   │   params,                                                           │
+│   2376 │   │   │   execution_options=execution_options,                              │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ orm/session.py:2261 in _execute_internal                                             │
+│                                                                                      │
+│   2258 │   │                                                                         │
+│   2259 │   │   bind = self.get_bind(**bind_arguments)                                │
+│   2260 │   │                                                                         │
+│ ❱ 2261 │   │   conn = self._connection_for_bind(bind)                                │
+│   2262 │   │                                                                         │
+│   2263 │   │   if _scalar_result and not compile_state_cls:                          │
+│   2264 │   │   │   if TYPE_CHECKING:                                                 │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ orm/session.py:2113 in _connection_for_bind                                          │
+│                                                                                      │
+│   2110 │   │   trans = self._transaction                                             │
+│   2111 │   │   if trans is None:                                                     │
+│   2112 │   │   │   trans = self._autobegin_t()                                       │
+│ ❱ 2113 │   │   return trans._connection_for_bind(engine, execution_options)          │
+│   2114 │                                                                             │
+│   2115 │   @overload                                                                 │
+│   2116 │   def _execute_internal(                                                    │
+│ in _connection_for_bind:2                                                            │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ orm/state_changes.py:137 in _go                                                      │
+│                                                                                      │
+│   134 │   │   │   self._current_fn = fn           - this normal                                    │
+│   135 │   │   │   self._next_state = _StateChangeStates.CHANGE_IN_PROGRESS           │
+│   136 │   │   │   try:                                                               │
+│ ❱ 137 │   │   │   │   ret_value = fn(self, *arg, **kw)                               │
+│   138 │   │   │   except:                                                            │
+│   139 │   │   │   │   raise                                                          │
+│   140 │   │   │   else:                                                              │
+│                                                                                      │
+│ /Users/harishdukkipati/Downloads/HACK/.venv/lib/python3.12/site-packages/sqlalchemy/ │
+│ orm/session.py:1191 in _connection_for_bind                                          │
+│                                                                                      │
+│   1188 │   │   │   │   │   │   │   "for the given Connection's Engine"               │
+│   1189 │   │   │   │   │   │   )                                                     │
+│   1190 │   │   │   │   else:                                                         │
+│ ❱ 1191 │   │   │   │   │   conn =
