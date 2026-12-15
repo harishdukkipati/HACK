@@ -1,4 +1,4 @@
-# PAYMENT demo script (~3 min)
+# PayPilot demo script (~3 min)
 
 ## Setup (before recording)
 1. `python server.py`, open http://127.0.0.1:8000, zoom the browser to ~110%.
@@ -13,7 +13,7 @@ Demo buttons sit just above the chat box. They fill in the message; you still pr
 
 ## 0:00 · The problem (≈15s)
 **Show:** the page.
-> "Banks lose context between conversations. A customer complains twice, and they get refunded twice. A customer with a dispute on file asks for a big withdrawal, and nobody remembers the dispute. This is PAYMENT: exact money lives in a database, history lives in Cognee memory, and the rules live in code."
+> "Banks lose context between conversations. A customer complains twice, and they get refunded twice. A customer with a dispute on file asks for a big withdrawal, and nobody remembers the dispute. This is PayPilot, and its support agent is Cash: exact money lives in a database, history lives in Cognee memory, and the rules live in code."
 
 ## 0:15 · Scenario 1: a refund (≈30s)
 **Do:** button **1 · Double grocery charge** → Send.

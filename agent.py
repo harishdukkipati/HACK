@@ -27,9 +27,10 @@ import memory
 
 MODEL = "claude-opus-5-5"
 MAX_STEPS = 12  # tool-call rounds per user message
-BANK_NAME = "Northwind Bank"
+BANK_NAME = "PayPilot"
+AGENT_NAME = "Cash"
 
-_COMMON = """You are the support assistant inside the {bank} app. You are chatting with the signed-in \
+_COMMON = """You are {agent}, the customer support assistant inside the {bank} app. You are chatting with the signed-in \
 customer, {name} (account {acct}). Today is {today}. Talk to them directly ("you", "your"), warmly and briefly, \
 like a good human support agent in a chat window.
 
@@ -153,7 +154,7 @@ class Agent:
         self.tools = TOOLS if use_memory else [t for t in TOOLS if t["name"] not in MEMORY_TOOLS]
         template = SYSTEM_PROMPT if use_memory else SYSTEM_PROMPT_NO_MEMORY
         self.system = template.format(
-            bank=BANK_NAME, name=self.name, acct=self.acct, today=f"{date.today():%b %d, %Y}"
+            bank=BANK_NAME, agent=AGENT_NAME, name=self.name, acct=self.acct, today=f"{date.today():%b %d, %Y}"
         )
         self.messages: list[dict] = []  # this chat only; empty on every new run
         self.checked_memory = False

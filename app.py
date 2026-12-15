@@ -1,4 +1,4 @@
-"""Payments Ops Copilot.
+"""PayPilot: customer support agent (Cash) with memory.
 
   python app.py ingest                 load data/ into Cognee (once)
   python app.py ask "<question>"       one recall against Cognee, fresh process
@@ -69,7 +69,7 @@ def print_event(e: dict) -> None:
     elif t == "thinking_text":
         print(f"{DIM}  {e['text']}{RESET}")
     elif t == "final":
-        print(f"\n{BOLD}Copilot:{RESET} {e['text']}\n")
+        print(f"\n{BOLD}Cash:{RESET} {e['text']}\n")
 
 
 async def chat(acct: int, use_memory: bool) -> None:
@@ -78,7 +78,7 @@ async def chat(acct: int, use_memory: bool) -> None:
     agent = Agent(acct, use_memory=use_memory)
     await agent.warmup()
     mode = "with memory" if use_memory else "WITHOUT memory (no Cognee)"
-    print(f"{BOLD}Northwind Bank support{RESET} - signed in as {agent.name} (#{acct}), new session, {mode}. Ctrl-D to quit.\n")
+    print(f"{BOLD}PayPilot · Cash{RESET} - signed in as {agent.name} (#{acct}), new session, {mode}. Ctrl-D to quit.\n")
     while True:
         try:
             text = (await asyncio.to_thread(input, f"{BOLD}you> {RESET}")).strip()

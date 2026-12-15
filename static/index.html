@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Payments Ops Copilot</title>
+<title>PayPilot</title>
 <style>
 :root {
   --bg: #0b0d14;
@@ -257,7 +257,7 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 <header class="top">
   <div class="brand">
     <div class="brand-mark">P</div>
-    <div>Payments Ops Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
+    <div>PayPilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
   </div>
   <div class="spacer"></div>
   <label class="signin">Signed in as <select id="customer"></select></label>
@@ -288,7 +288,7 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
     <div class="composer">
       <div class="chips" id="chips"></div>
       <form class="input-row" id="form">
-        <textarea id="input" placeholder="Message Northwind support…" autocomplete="off"></textarea>
+        <textarea id="input" placeholder="Message Cash, your PayPilot assistant…" autocomplete="off"></textarea>
         <button class="btn primary" id="sendBtn" type="submit">Send</button>
       </form>
     </div>
@@ -490,7 +490,7 @@ function addMsg(role, html) {
   const div = document.createElement("div");
   div.className = `msg ${role}`;
   const initials = (state.name || "You").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  div.innerHTML = `<div class="avatar">${role === "user" ? esc(initials) : "NB"}</div><div class="bubble">${html}</div>`;
+  div.innerHTML = `<div class="avatar">${role === "user" ? esc(initials) : "$"}</div><div class="bubble">${html}</div>`;
   $("#chat").appendChild(div);
   $("#chat").scrollTop = $("#chat").scrollHeight;
   return div;

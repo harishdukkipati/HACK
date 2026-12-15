@@ -1,4 +1,4 @@
-# Payments Ops Copilot (Agentic AI Hackathon 2.0, Dec 15 2026)
+# PayPilot, formerly Payments Ops Copilot (Agentic AI Hackathon 2.0, Dec 15 2026)
 - Full plan: ~/Downloads/Agentic AI Hackathon Plan.pdf — read it before starting work.
 - Idea: terminal agent for a fake bank. Exact numbers (balances, orders) live in SQLite; history, precedent and corrections live in Cognee. Rules are enforced in tool code, never only in the prompt.
 - Must-haves: two data files ingested into Cognee, runtime recall_memory tool, memory survives a fresh run, built with Entire plus one decision checkpoint, memory is load-bearing (no double refund).
