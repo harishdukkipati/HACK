@@ -349,6 +349,10 @@ const DEMO_HARISH = [
   ["2", "Ask again (new session)", "hi, I was double charged at FreshMart for my groceries on Dec 12. can you refund the 20 dollars?"],
   ["3", "Withdraw $400", "I'd like to withdraw $400 please"],
 ];
+const DEMO_MARCUS = [
+  ["1", "Withdraw $500", "hey can I take out $500 from my account?"],
+  ["2", "What's my balance?", "what's my balance right now?"],
+];
 const DEMO_NEW = [
   ["1", "Double dinner charge", "I think Luigi's charged me twice for dinner, can you refund one of them?"],
   ["2", "Ask again (new session)", "Luigi's double charged me for dinner, can I get that refunded?"],
@@ -501,7 +505,7 @@ function renderCustomers(accounts) {
   sel.value = String(state.acct);
 }
 function renderChips() {
-  const DEMO = state.acct === 102 ? DEMO_HARISH : DEMO_NEW;
+  const DEMO = state.acct === 102 ? DEMO_HARISH : state.acct === 103 ? DEMO_MARCUS : DEMO_NEW;
   $("#chips").innerHTML = DEMO.map(([n, label, text]) => `<button class="chip" type="button" data-text="${esc(text)}"><b>${n}</b>${esc(label)}</button>`).join("");
   $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#input").value = c.dataset.text; $("#input").focus(); }));
 }
