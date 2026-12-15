@@ -12,7 +12,7 @@ Type every message yourself, in your own words (that is the proof nothing is scr
 ---
 
 ## 0:00 · The problem (≈15s)
-**Show:** the page.
+**Show:** the title card at http://127.0.0.1:8000/intro, then press Enter to go to the app.
 > "Banks lose context between conversations. A customer complains twice, and they get refunded twice. A customer with a dispute on file asks for a big withdrawal, and nobody remembers the dispute. This is PayPilot, and its support agent is Cash: exact money lives in a database, history lives in Cognee memory, and the rules live in code."
 
 ## 0:15 · Scenario 1: a refund (≈30s)

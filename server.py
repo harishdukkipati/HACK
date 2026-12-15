@@ -85,6 +85,11 @@ async def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/intro")
+async def intro():
+    return FileResponse(STATIC / "intro.html")
+
+
 @app.get("/api/bank")
 async def get_bank(acct: int = 102):
     return bank_state(acct)

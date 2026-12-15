@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayPilot</title>
+<style>
+:root {
+  --bg: #0b0d14; --panel: #12151f; --line: #242a3b; --text: #e6e9f2; --muted: #8a92a8;
+  --mem: #a78bfa; --tool: #60a5fa; --ok: #34d399; --warn: #fbbf24;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+body {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px;
+  background: radial-gradient(1000px 600px at 50% -10%, rgba(167,139,250,.14), transparent 60%), var(--bg);
+}
+.wrap { width: 100%; max-width: 980px; text-align: center; }
+.mark {
+  width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 18px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; font-weight: 800; font-size: 30px;
+  box-shadow: 0 10px 40px rgba(167,139,250,.35);
+}
+h1 { margin: 0; font-size: clamp(44px, 8vw, 72px); letter-spacing: -0.03em; line-height: 1.05; }
+.tag { margin: 12px 0 0; font-size: clamp(18px, 2.6vw, 24px); color: var(--text); font-weight: 500; }
+.tag span { color: var(--mem); }
+.problem { max-width: 680px; margin: 18px auto 0; color: var(--muted); font-size: 17px; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 40px 0 0; text-align: left; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.col .k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.col h3 { margin: 0 0 6px; font-size: 18px; }
+.col p { margin: 0; color: var(--muted); font-size: 14px; }
+.col.db { border-top: 3px solid var(--ok); } .col.db .k { color: var(--ok); }
+.col.mem { border-top: 3px solid var(--mem); } .col.mem .k { color: var(--mem); }
+.col.code { border-top: 3px solid var(--tool); } .col.code .k { color: var(--tool); }
+.meet { margin: 34px auto 0; display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.meet .av { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; font-weight: 800; }
+.meet b { color: var(--text); }
+.meet span { color: var(--muted); font-size: 14px; }
+.built { margin-top: 26px; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
+.built b { color: var(--text); font-weight: 600; }
+.go {
+  margin-top: 26px; display: inline-block; padding: 12px 22px; border-radius: 12px; background: var(--text); color: #0b0d14;
+  font-weight: 650; text-decoration: none;
+}
+.go:hover { opacity: .9; }
+.hint { margin-top: 10px; color: #5b6378; font-size: 12px; }
+@media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="mark">P</div>
+  <h1>PayPilot</h1>
+  <p class="tag">A payments support agent that <span>remembers</span>.</p>
+  <p class="problem">Support desks and AI agents forget between conversations. A customer complains twice and gets refunded twice. A customer with a dispute on file asks for a big withdrawal, and nobody remembers the dispute.</p>
+
+  <section class="cols">
+    <div class="col db"><div class="k">SQLite</div><h3>Exact numbers</h3><p>Balances, purchases, refunds already issued. The source of truth for money.</p></div>
+    <div class="col mem"><div class="k">Cognee memory</div><h3>History &amp; context</h3><p>Past disputes, policy, precedent, and what earlier conversations did and why.</p></div>
+    <div class="col code"><div class="k">Tool code</div><h3>Rules that hold</h3><p>One refund per order, no negative balances, human review after a dispute, customers locked to their own account.</p></div>
+  </section>
+
+  <div class="meet"><div class="av">$</div><div style="text-align:left"><b>Meet Cash</b><br><span>PayPilot's support agent. Every new chat starts with an empty history; only memory carries over.</span></div></div>
+
+  <div class="built">Built with <b>Claude</b> · <b>Cognee</b> · <b>Entire</b></div>
+  <a class="go" href="/" id="go">Start demo →</a>
+  <div class="hint">or press Enter</div>
+</main>
+<script>
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === "ArrowRight") location.href = "/";
+});
+</script>
+</body>
+</html>
