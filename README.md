@@ -33,7 +33,7 @@ Terminal version: `python app.py chat [--as 102] [--no-memory]`. Tests: `python 
 - **UI** (`server.py`, `static/`): FastAPI streams each agent step live: the account panel (left), customer chat (middle), and a trace of every memory lookup, tool call and save (right).
 
 ## Built with Entire
-Every build session was tracked with [Entire](https://entire.dev); checkpoints are pushed under `refs/entire/checkpoints/`. One real decision:
+Every build session was tracked with Entire; checkpoints are pushed under `refs/entire/checkpoints/`. One real decision:
 ```bash
 entire checkpoint explain 01M9XRREKAJ5ZQ9JE1AXJG54XW
 ```
