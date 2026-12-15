@@ -5,6 +5,9 @@
   python app.py reset-bank             delete and re-seed the fake bank (SQLite)
   python app.py bank                   show accounts, orders, refunds, flags, notes
   python app.py approve <acct> <amt>   human approval for one large withdrawal
+  python app.py reset-demo             fresh bank + memory as it was right after ingest
+  python app.py chat [--no-memory]     talk to the agent (empty history every run)
+  python app.py say "<msg>" [--no-memory]  one message to a fresh agent, then exit
 """
 
 import asyncio
@@ -35,13 +38,65 @@ def show_bank() -> None:
                 print("  " + ", ".join(f"{k}={v}" for k, v in row.items() if k != "id"))
 
 
+DIM, BOLD, CYAN, GREEN, RED, MAGENTA, RESET = (
+    "\033[2m", "\033[1m", "\033[36m", "\033[32m", "\033[31m", "\033[35m", "\033[0m"
+)
+
+
+def print_event(e: dict) -> None:
+    t = e["type"]
+    if t == "tool_call":
+        args = ", ".join(f"{k}={v!r}" for k, v in e["input"].items())
+        print(f"{CYAN}  -> {e['name']}({args}){RESET}")
+    elif t == "tool_result":
+        r = e["result"]
+        if e["name"] == "recall_memory":
+            return  # shown by memory_recalled
+        color = GREEN if r.get("ok") else RED
+        body = r.get("error") or {k: v for k, v in r.items() if k != "ok"}
+        print(f"{color}     {'ok' if r.get('ok') else 'REFUSED'}: {body}{RESET}")
+    elif t == "memory_recalled":
+        for m in e["results"] or ["(nothing found)"]:
+            print(f"{MAGENTA}     memory: {m}{RESET}")
+    elif t == "memory_saved":
+        print(f"{MAGENTA}     saved to memory: {e['text']}{RESET}")
+    elif t == "thinking_text":
+        print(f"{DIM}  {e['text']}{RESET}")
+    elif t == "final":
+        print(f"\n{BOLD}Copilot:{RESET} {e['text']}\n")
+
+
+async def chat(use_memory: bool) -> None:
+    from agent import Agent
+
+    agent = Agent(use_memory=use_memory)
+    mode = "with memory" if use_memory else "WITHOUT memory (no Cognee)"
+    print(f"{BOLD}Payments Ops Copilot{RESET} - new session, empty chat history, {mode}. Ctrl-D to quit.\n")
+    while True:
+        try:
+            text = (await asyncio.to_thread(input, f"{BOLD}you> {RESET}")).strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if text:
+            await agent.send(text, print_event)
+
+
+async def say(text: str, use_memory: bool) -> None:
+    from agent import Agent
+
+    print(f"{BOLD}you>{RESET} {text}")
+    await Agent(use_memory=use_memory).send(text, print_event)
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "ingest":
         asyncio.run(memory.ingest())
-        print("Ingested:", ", ".join(p.name for p in memory.DATA_FILES))
+        memory.snapshot_clean()
+        print("Ingested:", ", ".join(p.name for p in memory.DATA_FILES), "(saved as the clean demo baseline)")
     elif cmd == "ask":
         question = " ".join(args) or "What happened with Priya Shah's account?"
         results = asyncio.run(memory.recall(question))
@@ -53,8 +108,17 @@ def main() -> None:
         bank.reset()
         print(f"Bank reset and seeded at {bank.DB_PATH.name}")
         show_bank()
+    elif cmd == "reset-demo":
+        bank.reset()
+        memory.restore_clean()
+        print("Demo reset: bank re-seeded, memory restored to the post-ingest baseline.")
     elif cmd == "bank":
         show_bank()
+    elif cmd == "chat":
+        asyncio.run(chat(use_memory="--no-memory" not in args))
+    elif cmd == "say" and args:
+        use_memory = "--no-memory" not in args
+        asyncio.run(say(" ".join(a for a in args if a != "--no-memory"), use_memory))
     elif cmd == "approve" and len(args) == 2:
         print(bank.approve_withdrawal(args[0], args[1]))
     else:

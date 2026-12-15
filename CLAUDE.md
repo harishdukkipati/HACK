@@ -22,6 +22,14 @@
 - Decision: Priya (102) starts at $640, not the plan's $340. With $340, the demo's $400 withdrawal after the A1 refund ($360) failed on insufficient funds, so the dispute rule never showed. At $640 only the dispute memory blocks it.
 - process_withdrawal treats a dispute as on file if the agent recalled one (dispute_on_file=True) or a refund exists in the DB for that account. Approval for large post-dispute withdrawals is human-only (`python app.py approve <acct> <amt>`), never an agent tool.
 
+## Agent (agent.py)
+- Manual async tool loop on the Messages API (claude-opus-5-5, effort medium, server-side refusal fallback). Async so Cognee and Claude share one event loop. Messages reset every run; only Cognee and the bank carry state.
+- Every step goes through an on_event callback (tool_call, tool_result, memory_recalled, memory_saved, final) so the CLI and the UI render the same stream.
+- Enforced in code: refunds/withdrawals are refused unless recall_memory ran for that account in this chat; successful actions, flags and notes are auto-saved to Cognee.
+- `--no-memory` drops recall/save tools and uses a memory-free prompt. Contrast: on a fresh bank it lets Priya's $400 withdrawal through (doesn't know the Nov 18 dispute); with memory it flags the account.
+- Each turn takes ~40-50s, mostly Cognee saves (cognify) and recall completions. Speeding this up is a known follow-up.
+- `python app.py reset-demo` re-seeds the bank and restores memory from cognee_store_clean (snapshot taken by ingest). Always run it before rehearsing.
+
 ## LLM access
 - .env has CLAUDE_API_KEY and AISA_API_KEY (never print or commit either).
 - AIsa model calls return 402 "requires a paid balance", so AIsa is not used for models. Its data APIs (merchant lookup, currency conversion, risk news) are an end-of-day bonus tool idea.

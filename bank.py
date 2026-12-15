@@ -261,6 +261,15 @@ def add_note(conn, acct, text):
     return {"acct": row["acct"], "note": text}
 
 
+def order_account(order_id, db_path: Path | None = None) -> int | None:
+    """Which account an order belongs to, or None if the order does not exist."""
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT acct FROM orders WHERE order_id = ?", (str(order_id).strip().upper(),)
+        ).fetchone()
+    return row[0] if row else None
+
+
 # ---- human-only actions (CLI, never exposed to the agent) -------------------
 
 

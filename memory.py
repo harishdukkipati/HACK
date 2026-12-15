@@ -13,6 +13,7 @@ from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent
 STORE = ROOT / "cognee_store"
+CLEAN_SNAPSHOT = ROOT / "cognee_store_clean"  # memory right after ingest, for demo resets
 DATA_DIR = ROOT / "data"
 DATASET = "payments_ops"
 DATA_FILES = [DATA_DIR / "customer_notes.txt", DATA_DIR / "policy_and_incidents.txt"]
@@ -113,3 +114,21 @@ def _to_text(result) -> str:
                 v = result[k]
                 return v if isinstance(v, str) else str(v)
     return str(result)
+
+
+def snapshot_clean() -> None:
+    """Save the current memory as the clean demo baseline (run right after ingest)."""
+    import shutil
+
+    shutil.rmtree(CLEAN_SNAPSHOT, ignore_errors=True)
+    shutil.copytree(STORE, CLEAN_SNAPSHOT)
+
+
+def restore_clean() -> None:
+    """Throw away everything learned since the baseline. Takes a second, no LLM calls."""
+    import shutil
+
+    if not CLEAN_SNAPSHOT.is_dir():
+        raise SystemExit("No clean snapshot. Run `python app.py ingest` first.")
+    shutil.rmtree(STORE, ignore_errors=True)
+    shutil.copytree(CLEAN_SNAPSHOT, STORE)
