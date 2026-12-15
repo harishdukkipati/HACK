@@ -38,10 +38,7 @@ button { cursor: pointer; }
   height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 20px;
   border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #10131d, var(--bg));
 }
-.brand {
-  font-weight: 800; font-size: 20px; letter-spacing: 0.14em; white-space: nowrap;
-  background: linear-gradient(90deg, var(--mem), #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; flex: none; }
 .brand-mark {
   width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; font-weight: 800; font-size: 15px;
@@ -258,7 +255,10 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 <body>
 
 <header class="top">
-  <div class="brand">PAYMENT</div>
+  <div class="brand">
+    <div class="brand-mark">P</div>
+    <div>Payments Ops Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
+  </div>
   <div class="spacer"></div>
   <label class="signin">Signed in as <select id="customer"></select></label>
   <span class="session-chip" id="sessionChip">session <b>…</b></span>
