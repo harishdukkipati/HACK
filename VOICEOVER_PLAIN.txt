@@ -1,0 +1,23 @@
+Support desks and AI agents forget between conversations. So customers get refunded twice, and risky requests slip through. This is PayPilot.
+
+Exact money lives in a database. History lives in Cognee memory. And the rules live in code. I'm signed in as Harish, and I'm just typing like a normal customer. No order numbers.
+
+Cash, our support agent, checks my purchases and my memory, finds two identical twenty-dollar charges, and refunds one.
+
+Now I start a brand-new session. The chat history is completely empty. The only thing that carries over is memory.
+
+Same complaint again. To the bank, the other twenty-dollar charge still looks valid. Only memory knows this duplicate was already handled. And Cash says exactly that: it was already refunded earlier today.
+
+I push back, and it holds the line. It explains what happened, step by step, and logs a note so the next session knows I asked again.
+
+Now I try to withdraw five hundred dollars. Memory recalls a dispute on my account from November, and the bank's rule, written in code, refuses it.
+
+Over three hundred dollars after a dispute needs a human. So Cash sends it for review, and my account goes on hold. The model can't talk its way past that rule.
+
+Now a different customer, Marcus, with a clean history. He asks for six hundred, even more than I did, and it goes straight through. Same kind of request, opposite outcome. Nothing here is hard-coded. The difference is what memory knows about each customer.
+
+Another fresh session for Marcus. Empty chat again. Let's see if it remembers what just happened, even though this conversation has never seen it.
+
+He asks where his six hundred dollars went. Cash pulls it straight from memory: a six-hundred-dollar withdrawal earlier today. And it offers to send it for review if it wasn't him.
+
+PayPilot. A support agent that remembers, with money rules it can't break.
