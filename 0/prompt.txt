@@ -1,0 +1,19 @@
+Ok it doesn't work for models, but I think we can use it for data. Something like this "
+
+<pasted_content id="4cf9">
+It's not useless. You can make it part of your agent as an extra tool. Your agent already calls tools like get_balance and issue_refund, and you can add one that uses AIsa's data APIs. A few ideas that fit a payments copilot:
+
+Merchant check: lookup_merchant(name) does a web search on the merchant before a refund. "Customer disputes a charge from QuickMart." → the agent finds it's a real store, or sees reports of scam charges.
+Currency conversion: convert_currency(amount, from, to) uses live exchange rates. "Priya wants to withdraw 300 euros." → it converts to USD, then checks the $300 dispute rule.
+News or risk lookup: if a merchant shows up in fraud or breach news, the agent flags the account instead of refunding automatically.
+</pasted_content id="4cf9">
+
+". But that can be at the end, okay let's continue with the verification step I added CLAUDE_API_KEY. Check if that works. And then after doing that proceed with the next step in the plan.
+
+---
+
+ok did it now, yes we can use fastembed that's cool I like the approach. Now claude should be in there verify real quick if that works and lmk
+
+---
+
+Okay sounds good, go crazy do the next step completely and let me know getting lunch
