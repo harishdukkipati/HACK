@@ -4,13 +4,21 @@
 - Must-haves: two data files ingested into Cognee, runtime recall_memory tool, memory survives a fresh run, built with Entire plus one decision checkpoint, memory is load-bearing (no double refund).
 
 ## Setup (done)
-- Python 3.12 venv at .venv with cognee 1.6.13, openai, python-dotenv. Rebuild the venv if the folder moves (it stores absolute paths).
+- Python 3.12 venv at .venv; install with `pip install -r requirements.txt`. Rebuild the venv if the folder moves (it stores absolute paths).
 - Entire CLI 0.14.1 enabled with Claude Code hooks. Do all build work in tracked sessions started in this folder.
-- Set Cognee's storage directory to a folder inside the project; by default it stores data inside .venv and gets lost when the venv is rebuilt.
+- Cognee storage lives in ./cognee_store (set in memory.py, gitignored), not inside .venv. The embedding model cache is ./.fastembed_cache.
+
+## Memory layer (memory.py)
+- `memory.configure()` sets Cognee's env vars and must run before `import cognee`. ingest / recall / save all call it.
+- LLM: Anthropic direct via CLAUDE_API_KEY, model claude-opus-5-5. Needs the cognee[anthropic,instructor] extras.
+- LLM_INSTRUCTOR_MODE=anthropic_json is required: Cognee's default anthropic_tools mode forces tool_choice, which current Claude models reject with a 400.
+- AUTO_FEEDBACK=false: per-recall feedback analysis adds an LLM call and its schema is rejected by Claude (falls back, but noisy).
+- Embeddings: local fastembed BAAI/bge-small-en-v1.5 (384 dims), no key. Changing the embedding model means wiping cognee_store and re-ingesting.
+- `python app.py ingest` loads data/ into dataset payments_ops (~30s). `python app.py ask "..."` runs one recall in a fresh process. Re-running ingest skips already-indexed content.
 
 ## LLM access
-- .env has AISA_API_KEY (never print or commit it). AIsa is OpenAI-compatible at https://api.aisa.one/v1, with Claude models (e.g. claude-sonnet-5-5, claude-haiku-5-5) and embeddings (text-embedding-3-small).
-- BLOCKER as of setup: every model call returns 402 "requires a paid balance" even though the account shows $51 of credit. Confirm it's fixed with one tiny call before building the Cognee or agent steps.
+- .env has CLAUDE_API_KEY and AISA_API_KEY (never print or commit either).
+- AIsa model calls return 402 "requires a paid balance", so AIsa is not used for models. Its data APIs (merchant lookup, currency conversion, risk news) are an end-of-day bonus tool idea.
 
 ## Git
 - Repo is local only so far. Entire pushes session transcripts with the code, so the GitHub repo should be private unless the judges require it to be public. Ask before pushing.

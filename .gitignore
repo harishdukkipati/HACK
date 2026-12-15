@@ -7,3 +7,5 @@ __pycache__/
 .data_storage/
 *.db
 .DS_Store
+.fastembed_cache/
+cognee_store/

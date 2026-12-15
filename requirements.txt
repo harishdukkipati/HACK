@@ -1,0 +1,5 @@
+cognee[anthropic,instructor]==1.6.13
+anthropic==2.21.0
+fastembed==0.9.1
+openai==3.69.1
+python-dotenv==1.2.4
