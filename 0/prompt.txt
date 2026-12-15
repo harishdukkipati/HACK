@@ -1,0 +1,1 @@
+ok but how do we know that the memory is persistent across sessions, is that built yet? Answer this question and then you can proceed with the SQLite information.
