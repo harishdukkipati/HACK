@@ -1,0 +1,1 @@
+ya can we use a cache or something to make memory lookups faster? Idk if that's the right approach tho. And also I know you have the pdf and all, so how does this connect to real-world impact, maybe it doesn't id
