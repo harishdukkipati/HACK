@@ -31,6 +31,13 @@
 - CACHING=false in memory.py: Cognee's session cache replayed old Q&A as "Previous conversation" context, which can be stale. Do not re-enable it; never put a lookup cache in front of memory either.
 - `python app.py reset-demo` re-seeds the bank and restores memory from cognee_store_clean (snapshot taken by ingest). Always run it before rehearsing.
 
+## Web UI (server.py + static/index.html)
+- `python server.py`, open http://127.0.0.1:8000. FastAPI, one event loop shared by Cognee, the bank and the agent. /api/chat streams the agent's on_event events as NDJSON; the page renders bank (left), chat (middle), trace of memory + tools (right).
+- New session = new Agent with empty messages (the fresh-start demo). Memory toggle starts a new session with or without Cognee. Reset demo = reset-demo.
+- Admin-only (UI forms, never agent tools): add_account (also writes an onboarding fact to Cognee), add_order, approve_withdrawal.
+- get_order (agent tool) shows owner/amount/description but not refund status on purpose: refund history lives in the ledger that issue_refund guards, and in memory.
+- memory.save_in_background / memory.flush: one global save queue; recall always flushes first.
+
 ## LLM access
 - .env has CLAUDE_API_KEY and AISA_API_KEY (never print or commit either).
 - AIsa model calls return 402 "requires a paid balance", so AIsa is not used for models. Its data APIs (merchant lookup, currency conversion, risk news) are an end-of-day bonus tool idea.

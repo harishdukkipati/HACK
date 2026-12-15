@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments Ops Copilot</title>
+<style>
+:root {
+  --bg: #0b0d14;
+  --panel: #12151f;
+  --panel-2: #181c29;
+  --line: #242a3b;
+  --text: #e6e9f2;
+  --muted: #8a92a8;
+  --faint: #5b6378;
+  --mem: #a78bfa;
+  --mem-bg: rgba(167, 139, 250, 0.10);
+  --mem-line: rgba(167, 139, 250, 0.35);
+  --tool: #60a5fa;
+  --tool-bg: rgba(96, 165, 250, 0.08);
+  --ok: #34d399;
+  --ok-bg: rgba(52, 211, 153, 0.10);
+  --bad: #f87171;
+  --bad-bg: rgba(248, 113, 113, 0.10);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.12);
+  --radius: 12px;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ---------- top bar ---------- */
+.top {
+  height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #10131d, var(--bg));
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; font-weight: 800; font-size: 15px;
+}
+.brand small { display: block; color: var(--muted); font-weight: 450; font-size: 12px; margin-top: -2px; }
+.spacer { flex: 1; }
+.session-chip {
+  font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 999px; white-space: nowrap;
+}
+.session-chip b { color: var(--text); font-weight: 600; }
+.toggle {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
+  border: 1px solid var(--mem-line); background: var(--mem-bg); color: var(--mem); font-weight: 600; font-size: 13px;
+}
+.toggle .knob { width: 30px; height: 18px; border-radius: 999px; background: var(--mem); position: relative; transition: .2s; }
+.toggle .knob::after { content: ""; position: absolute; top: 2px; left: 14px; width: 14px; height: 14px; border-radius: 50%; background: #0b0d14; transition: .2s; }
+.toggle.off { border-color: var(--line); background: transparent; color: var(--muted); }
+.toggle.off .knob { background: var(--faint); }
+.toggle.off .knob::after { left: 2px; }
+.btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2);
+  font-size: 13px; font-weight: 550; white-space: nowrap;
+}
+.btn:hover { border-color: #39415a; }
+.btn.primary { background: var(--text); color: #0b0d14; border-color: var(--text); }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- layout ---------- */
+.grid { display: grid; grid-template-columns: 320px minmax(0, 1fr) 420px; height: calc(100% - 60px); }
+.col { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.col:last-child { border-right: 0; }
+.col-head {
+  display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line);
+  font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.col-head .dot { width: 8px; height: 8px; border-radius: 50%; }
+.col-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+
+/* ---------- bank ---------- */
+.acct {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; margin-bottom: 10px; transition: border-color .3s, box-shadow .3s;
+}
+.acct-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.acct-name { font-weight: 600; }
+.acct-num { font-family: var(--mono); color: var(--faint); font-size: 12px; }
+.balance { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; transition: color .6s; }
+.acct.flash-up { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.acct.flash-up .balance { color: var(--ok); }
+.acct.flash-down { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-bg); }
+.acct.flash-down .balance { color: var(--bad); }
+.acct.held { border-color: rgba(251, 191, 36, .5); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; letter-spacing: .02em;
+  padding: 2px 7px; border-radius: 999px;
+}
+.badge.hold { background: var(--warn-bg); color: var(--warn); }
+.badge.ref { background: var(--ok-bg); color: var(--ok); }
+.badge.new { background: var(--mem-bg); color: var(--mem); }
+.orders { margin-top: 8px; display: grid; gap: 4px; }
+.order {
+  display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center;
+  font-size: 12px; color: var(--muted); padding: 4px 0; border-top: 1px dashed var(--line);
+}
+.order .oid { font-family: var(--mono); color: var(--text); font-weight: 600; }
+.order .amt { font-family: var(--mono); color: var(--text); }
+.order .desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.approve-row { display: flex; gap: 6px; margin-top: 10px; }
+.approve-row input { width: 90px; }
+.bank-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.bank-actions .btn { flex: 1; }
+
+/* ---------- chat ---------- */
+.chat-col { background: radial-gradient(1200px 500px at 50% -10%, rgba(167,139,250,.06), transparent 60%); }
+.session-banner {
+  margin: 4px auto 18px; max-width: 560px; text-align: center; font-size: 12px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 999px; padding: 6px 14px;
+}
+.session-banner.nomem { border-color: rgba(248,113,113,.4); color: var(--bad); }
+.msg { max-width: 720px; margin: 0 auto 14px; display: flex; gap: 10px; }
+.msg .avatar {
+  width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; margin-top: 2px;
+}
+.msg.user { flex-direction: row-reverse; }
+.msg.user .avatar { background: var(--panel-2); color: var(--muted); }
+.msg.bot .avatar { background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; }
+.bubble { padding: 10px 14px; border-radius: 14px; max-width: 85%; overflow-wrap: anywhere; }
+.msg.user .bubble { background: var(--panel-2); border: 1px solid var(--line); border-top-right-radius: 4px; }
+.msg.bot .bubble { background: var(--panel); border: 1px solid var(--line); border-top-left-radius: 4px; }
+.bubble p { margin: 0 0 8px; }
+.bubble p:last-child, .bubble ul:last-child, .bubble ol:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { margin: 0 0 8px; padding-left: 20px; }
+.bubble code { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
+.bubble strong { color: #fff; }
+.mem-used {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--mem);
+  background: var(--mem-bg); border: 1px solid var(--mem-line); padding: 3px 9px; border-radius: 999px;
+}
+.working { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--mem); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.composer { border-top: 1px solid var(--line); padding: 12px 16px 16px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 720px; }
+.chip {
+  font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--muted);
+}
+.chip:hover { color: var(--text); border-color: #39415a; }
+.chip b { color: var(--mem); font-weight: 700; margin-right: 4px; }
+.input-row { display: flex; gap: 8px; max-width: 720px; margin: 0 auto; }
+.input-row textarea {
+  flex: 1; resize: none; height: 46px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--panel); outline: none;
+}
+.input-row textarea:focus { border-color: var(--mem-line); }
+.input-row .btn { height: 46px; padding: 0 18px; }
+
+/* ---------- trace ---------- */
+.turn-label {
+  font-size: 12px; color: var(--muted); margin: 6px 0 10px; display: flex; gap: 8px; align-items: center;
+}
+.turn-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ev {
+  position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+  margin: 0 0 8px 14px; background: var(--panel); font-size: 13px;
+}
+.ev::before {
+  content: ""; position: absolute; left: -14px; top: 14px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--faint);
+}
+.ev .k { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+.ev .v { margin-top: 4px; color: var(--muted); }
+.ev .mono { font-family: var(--mono); font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+.ev.recall { border-color: var(--mem-line); background: var(--mem-bg); }
+.ev.recall::before, .ev.save::before { background: var(--mem); }
+.ev.recall .k, .ev.save .k { color: var(--mem); }
+.ev.call::before { background: var(--tool); }
+.ev.call .k { color: var(--tool); }
+.ev.ok { border-color: rgba(52,211,153,.35); }
+.ev.ok::before { background: var(--ok); }
+.ev.ok .k { color: var(--ok); }
+.ev.bad { border-color: rgba(248,113,113,.45); background: var(--bad-bg); }
+.ev.bad::before { background: var(--bad); }
+.ev.bad .k { color: var(--bad); }
+.ev.save { border-style: dashed; border-color: var(--mem-line); }
+.ev.save.done { border-style: solid; }
+.ev.note { color: var(--muted); font-style: italic; border-style: dashed; }
+.ev.note::before { background: var(--line); }
+.ctx { margin-top: 8px; border-top: 1px solid var(--mem-line); padding-top: 8px; }
+.ctx-line { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: pre-wrap; padding: 1px 6px; border-radius: 4px; }
+.ctx-line.hit { color: #f3efff; background: rgba(167,139,250,.22); }
+.ctx-line.h { color: var(--mem); font-weight: 700; margin-top: 6px; }
+details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-top: 6px; }
+.empty { color: var(--faint); font-size: 13px; text-align: center; padding: 30px 10px; }
+.empty b { color: var(--muted); }
+
+/* ---------- modal ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(5,6,10,.7); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.overlay.open { display: flex; }
+.modal { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.modal.wide { max-width: 640px; }
+.modal h3 { margin: 0 0 4px; font-size: 17px; }
+.modal .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+.field { display: grid; gap: 5px; margin-bottom: 12px; }
+.field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.field input, .field textarea, .approve-row input {
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); outline: none;
+}
+.field input:focus, .field textarea:focus { border-color: var(--mem-line); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.form-err { color: var(--bad); font-size: 13px; min-height: 18px; }
+.why h4 { margin: 14px 0 4px; font-size: 14px; }
+.why p { margin: 0; color: var(--muted); }
+.split { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.split div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--muted); }
+.split b { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+
+.toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+  background: var(--panel-2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; font-size: 13px;
+  transition: .25s; z-index: 20; max-width: calc(100% - 32px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 1180px) {
+  .grid { grid-template-columns: 280px minmax(0, 1fr); }
+  .trace-col { display: none; }
+  .grid.show-trace .trace-col { display: flex; position: fixed; right: 0; top: 60px; bottom: 0; width: min(420px, 100%); background: var(--bg); z-index: 5; border-left: 1px solid var(--line); }
+  #traceBtn { display: inline-block !important; }
+}
+@media (max-width: 760px) {
+  .top { gap: 8px; padding: 0 12px; overflow-x: auto; }
+  .brand small, .session-chip { display: none; }
+  .grid { grid-template-columns: 1fr; height: auto; }
+  .col { border-right: 0; border-bottom: 1px solid var(--line); }
+  .bank-col .col-body { max-height: 320px; }
+  .chat-col { min-height: 70vh; }
+  .composer { padding: 10px 16px 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark">P</div>
+    <div>Payments Ops Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
+  </div>
+  <div class="spacer"></div>
+  <span class="session-chip" id="sessionChip">session <b>…</b></span>
+  <button class="toggle" id="memToggle" title="Turn long-term memory on or off (starts a new session)">
+    <span class="knob"></span><span id="memLabel">Memory ON</span>
+  </button>
+  <button class="btn" id="newSessionBtn" title="Empty chat history; only Cognee and the bank carry over">New session</button>
+  <button class="btn ghost" id="traceBtn" style="display:none">Trace</button>
+  <button class="btn ghost" id="whyBtn">Why it matters</button>
+  <button class="btn ghost" id="resetBtn" title="Re-seed the bank and restore memory to the post-ingest baseline">Reset demo</button>
+</header>
+
+<main class="grid" id="grid">
+  <section class="col bank-col">
+    <div class="col-head"><span class="dot" style="background:var(--ok)"></span>Bank · SQLite</div>
+    <div class="col-body">
+      <div class="bank-actions">
+        <button class="btn" id="addAcctBtn">+ Customer</button>
+        <button class="btn" id="addOrderBtn">+ Order</button>
+      </div>
+      <div id="accounts"></div>
+    </div>
+  </section>
+
+  <section class="col chat-col">
+    <div class="col-head"><span class="dot" style="background:var(--tool)"></span>Operator chat</div>
+    <div class="col-body" id="chat"></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <form class="input-row" id="form">
+        <textarea id="input" placeholder="Describe the customer request…" autocomplete="off"></textarea>
+        <button class="btn primary" id="sendBtn" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="col trace-col">
+    <div class="col-head"><span class="dot" style="background:var(--mem)"></span>Agent trace · memory & tools</div>
+    <div class="col-body" id="trace">
+      <div class="empty" id="traceEmpty">Every memory lookup, tool call and save shows up here as it happens.<br><br><b>Purple</b> is Cognee memory · <b>blue</b> is a bank tool.</div>
+    </div>
+  </section>
+</main>
+
+<!-- add customer -->
+<div class="overlay" id="acctModal">
+  <form class="modal" id="acctForm">
+    <h3>Open a customer account</h3>
+    <p class="sub">A human/admin action, not an agent tool. The opening is also written to Cognee as this customer's first memory.</p>
+    <div class="row2">
+      <div class="field"><label>Account #</label><input name="acct" type="number" min="100" max="99999" required></div>
+      <div class="field"><label>Opening balance ($)</label><input name="balance" type="number" min="0" step="0.01" value="200" required></div>
+    </div>
+    <div class="field"><label>Customer name</label><input name="name" maxlength="60" placeholder="Alex Kim" required></div>
+    <div class="field"><label>Onboarding note (optional, goes to memory)</label><textarea name="note" rows="2" maxlength="300" placeholder="Prefers SMS. Moved from another bank after a fraud case."></textarea></div>
+    <div class="form-err" id="acctErr"></div>
+    <div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Open account</button></div>
+  </form>
+</div>
+
+<!-- add order -->
+<div class="overlay" id="orderModal">
+  <form class="modal" id="orderForm">
+    <h3>Record a purchase</h3>
+    <p class="sub">An order the customer could later dispute or ask to refund.</p>
+    <div class="row2">
+      <div class="field"><label>Order ID</label><input name="order_id" maxlength="8" placeholder="E1" required></div>
+      <div class="field"><label>Account #</label><input name="acct" type="number" required></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Amount ($)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+      <div class="field"><label>Description</label><input name="description" maxlength="80" placeholder="Concert tickets"></div>
+    </div>
+    <div class="form-err" id="orderErr"></div>
+    <div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add order</button></div>
+  </form>
+</div>
+
+<!-- why it matters -->
+<div class="overlay" id="whyModal">
+  <div class="modal wide why">
+    <h3>Why this matters</h3>
+    <p class="sub">Ops and support teams lose context between conversations. A customer writes in again, someone else picks it up, and the history is buried in old tickets. That is how duplicate refunds and repeat-dispute abuse slip through.</p>
+    <div class="split">
+      <div><b>SQLite · exact numbers</b>Balances, orders, refunds already issued. The source of truth for money.</div>
+      <div><b>Cognee · memory</b>History, disputes, policy, precedent, and what earlier sessions did and why.</div>
+      <div><b>Tool code · rules</b>One refund per order, no negative balances, human review for risky withdrawals. The model cannot talk past them.</div>
+    </div>
+    <h4>The fresh-start test</h4>
+    <p>Each new session starts with an empty chat history. Only memory carries over, so if the agent declines a second refund, it is because it remembered.</p>
+    <h4>The contrast</h4>
+    <p>Turn memory off and the same agent approves a $400 withdrawal for a customer with a dispute on file, because it cannot know. With memory on, it flags the account for review.</p>
+    <h4>Traceable by default</h4>
+    <p>Every action leaves a note in the bank and a fact in memory. The project itself was built in tracked Entire sessions, so each decision has a checkpoint.</p>
+    <div class="modal-actions"><button class="btn primary" data-close>Got it</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const state = { sessionId: null, useMemory: true, busy: false, bank: null, prevBalances: {}, turn: 0, startedAt: null };
+
+const DEMO = [
+  ["1", "Refund A1 duplicate", "Priya (acct 102) was charged twice for order A1. Refund the duplicate $20."],
+  ["2", "Another refund on A1", "Priya wants another refund on A1."],
+  ["3", "Withdraw $400", "Priya wants to withdraw $400."],
+];
+
+// ---------- helpers ----------
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function usd(cents) { return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function inline(s) {
+  return s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+function md(text) {
+  // Escape first, then apply a tiny safe subset: paragraphs, bullet/numbered lists, bold, code.
+  const lines = esc(text).split("\n");
+  let html = "", list = null;
+  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    let m;
+    if ((m = line.match(/^\s*[-*]\s+(.*)/))) {
+      if (list !== "ul") { close(); html += "<ul>"; list = "ul"; }
+      html += `<li>${inline(m[1])}</li>`;
+    } else if ((m = line.match(/^\s*\d+\.\s+(.*)/))) {
+      if (list !== "ol") { close(); html += "<ol>"; list = "ol"; }
+      html += `<li>${inline(m[1])}</li>`;
+    } else if (line.trim() === "") {
+      close();
+    } else {
+      close(); html += `<p>${inline(line)}</p>`;
+    }
+  }
+  close();
+  return html;
+}
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!r.ok) {
+    let detail = r.statusText;
+    try { const j = await r.json(); detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
+    throw new Error(detail);
+  }
+  return r.json();
+}
+
+// ---------- bank ----------
+function renderBank(bank) {
+  state.bank = bank;
+  const ordersBy = {};
+  for (const o of bank.orders) (ordersBy[o.acct] ||= []).push(o);
+  const seeded = new Set([102, 103, 104, 105]);
+  const el = $("#accounts");
+  el.innerHTML = bank.accounts.map(a => {
+    const orders = ordersBy[a.acct] || [];
+    return `
+      <div class="acct ${a.on_hold ? "held" : ""}" data-acct="${a.acct}">
+        <div class="acct-top">
+          <span class="acct-name">${esc(a.name)}</span>
+          <span class="acct-num">#${a.acct}</span>
+        </div>
+        <div class="balance">${usd(a.balance_cents)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+          ${a.on_hold ? `<span class="badge hold">● ON HOLD · human review</span>` : ""}
+          ${!seeded.has(a.acct) ? `<span class="badge new">new today</span>` : ""}
+        </div>
+        ${orders.length ? `<div class="orders">${orders.map(o => `
+          <div class="order">
+            <span class="oid">${esc(o.order_id)}</span>
+            <span class="desc" title="${esc(o.description)}">${esc(o.description)}</span>
+            <span>${o.refunded_cents ? `<span class="badge ref">refunded ${usd(o.refunded_cents)}</span>` : `<span class="amt">${usd(o.amount_cents)}</span>`}</span>
+          </div>`).join("")}</div>` : ""}
+        ${a.on_hold ? `
+          <form class="approve-row" data-approve="${a.acct}">
+            <input type="number" min="0.01" step="0.01" placeholder="Amount $" required>
+            <button class="btn" style="flex:1">Approve as human</button>
+          </form>` : ""}
+      </div>`;
+  }).join("");
+
+  for (const a of bank.accounts) {
+    const prev = state.prevBalances[a.acct];
+    if (prev !== undefined && prev !== a.balance_cents) {
+      const card = el.querySelector(`[data-acct="${a.acct}"]`);
+      card.classList.add(a.balance_cents > prev ? "flash-up" : "flash-down");
+      setTimeout(() => card.classList.remove("flash-up", "flash-down"), 1800);
+    }
+    state.prevBalances[a.acct] = a.balance_cents;
+  }
+  el.querySelectorAll("[data-approve]").forEach(f => f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const amount = parseFloat(f.querySelector("input").value);
+    try {
+      const r = await api("/api/admin/approve", { acct: +f.dataset.approve, amount });
+      toast(`Approved up to ${r.approved_up_to} for #${r.acct}. Hold lifted.`);
+      renderBank(await api("/api/bank"));
+    } catch (err) { toast(err.message); }
+  }));
+}
+
+// ---------- session ----------
+async function newSession(useMemory = state.useMemory) {
+  const r = await api("/api/session", { use_memory: useMemory, previous: state.sessionId });
+  state.sessionId = r.session_id; state.useMemory = r.use_memory; state.turn = 0; state.startedAt = new Date();
+  $("#memToggle").classList.toggle("off", !state.useMemory);
+  $("#memLabel").textContent = state.useMemory ? "Memory ON" : "Memory OFF";
+  $("#sessionChip").innerHTML = `session <b>${r.session_id}</b> · ${state.startedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  $("#chat").innerHTML = `
+    <div class="session-banner ${state.useMemory ? "" : "nomem"}">
+      ${state.useMemory
+        ? `New session <b>${r.session_id}</b> · empty chat history · only Cognee memory and the bank carry over`
+        : `New session <b>${r.session_id}</b> · memory OFF · the agent knows only what the bank tools return`}
+    </div>`;
+  $("#trace").innerHTML = "";
+  addTraceNote(state.useMemory ? `Session ${r.session_id} started with an empty message list.` : `Session ${r.session_id} started without Cognee.`);
+}
+
+// ---------- chat ----------
+function addMsg(role, html) {
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="avatar">${role === "user" ? "You" : "AI"}</div><div class="bubble">${html}</div>`;
+  $("#chat").appendChild(div);
+  $("#chat").scrollTop = $("#chat").scrollHeight;
+  return div;
+}
+function renderChips() {
+  $("#chips").innerHTML = DEMO.map(([n, label, text]) => `<button class="chip" type="button" data-text="${esc(text)}"><b>${n}</b>${esc(label)}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#input").value = c.dataset.text; $("#input").focus(); }));
+}
+
+// ---------- trace ----------
+function traceEl() { return $("#trace"); }
+function addTrace(cls, inner) {
+  const div = document.createElement("div");
+  div.className = `ev ${cls}`;
+  div.innerHTML = inner;
+  traceEl().appendChild(div);
+  traceEl().scrollTop = traceEl().scrollHeight;
+  return div;
+}
+function addTraceNote(text) { addTrace("note", esc(text)); }
+function hitTerms(question) {
+  const terms = new Set();
+  for (const m of question.matchAll(/\b\d{3,5}\b/g)) terms.add(m[0]);
+  for (const m of question.matchAll(/\b[A-Z]\d{1,3}\b/g)) terms.add(m[0].toLowerCase());
+  for (const a of state.bank?.accounts || []) {
+    for (const part of a.name.split(" ")) if (part.length > 2 && question.toLowerCase().includes(part.toLowerCase())) terms.add(part.toLowerCase());
+  }
+  return [...terms];
+}
+function renderContext(text, question) {
+  const terms = hitTerms(question);
+  const [passagesPart, ...rest] = text.split(/\n(?=## Relevant entities)/);
+  const lineHtml = l => {
+    if (/^##\s/.test(l)) return `<div class="ctx-line h">${esc(l.replace(/^#+\s*/, ""))}</div>`;
+    if (/^###\s/.test(l)) return `<div class="ctx-line h" style="font-weight:600">${esc(l.replace(/^#+\s*/, ""))}</div>`;
+    const low = l.toLowerCase();
+    const hit = terms.some(t => low.includes(t));
+    return `<div class="ctx-line ${hit ? "hit" : ""}">${esc(l)}</div>`;
+  };
+  const passages = passagesPart.split("\n").filter(l => l.trim() && l.trim() !== "---").map(lineHtml).join("");
+  const graph = rest.join("\n").split("\n").filter(l => l.trim()).map(lineHtml).join("");
+  return `<div class="ctx">${passages}${graph ? `<details><summary>Graph facts (${(graph.match(/ctx-line h"/g) || []).length} sections)</summary>${graph}</details>` : ""}</div>`;
+}
+const LABELS = {
+  get_balance: "Read balance", get_order: "Look up order", issue_refund: "Issue refund", process_withdrawal: "Withdraw",
+  flag_account: "Flag account", add_note: "Add note", save_memory: "Save memory",
+};
+function fmtArgs(input) {
+  return Object.entries(input).map(([k, v]) => `${esc(k)}=<b>${esc(JSON.stringify(v))}</b>`).join(" · ");
+}
+const saving = new Map();
+function handleEvent(e, ui) {
+  switch (e.type) {
+    case "tool_call":
+      if (e.name === "recall_memory") {
+        ui.status(`Searching memory…`);
+        ui.lastRecall = addTrace("recall", `<div class="k">◆ recall_memory · Cognee</div><div class="v">“${esc(e.input.question)}”</div>`);
+      } else {
+        ui.status(`${LABELS[e.name] || e.name}…`);
+        addTrace("call", `<div class="k">▸ ${esc(e.name)}</div><div class="v mono">${fmtArgs(e.input)}</div>`);
+      }
+      break;
+    case "memory_recalled": {
+      ui.usedMemory = true;
+      const results = e.results || [];
+      const body = results.length ? results.map(r => renderContext(r, e.question)).join("") : `<div class="v">Nothing in memory yet.</div>`;
+      if (ui.lastRecall) ui.lastRecall.insertAdjacentHTML("beforeend", body);
+      break;
+    }
+    case "tool_result":
+      if (e.name === "recall_memory") break;
+      if (e.result.ok) {
+        const body = Object.entries(e.result).filter(([k]) => k !== "ok").map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(" · ");
+        addTrace("ok", `<div class="k">✓ ${esc(e.name)} ok</div><div class="v mono">${body}</div>`);
+      } else {
+        addTrace("bad", `<div class="k">✕ ${esc(e.name)} refused by bank rules</div><div class="v" style="color:var(--text)">${esc(e.result.error)}</div>`);
+      }
+      break;
+    case "memory_saving":
+      saving.set(e.text, addTrace("save", `<div class="k"><span class="spinner"></span> Writing to Cognee</div><div class="v">${esc(e.text)}</div>`));
+      break;
+    case "memory_saved": {
+      const el = saving.get(e.text);
+      if (el) { el.classList.add("done"); el.querySelector(".k").innerHTML = "◆ Saved to Cognee · next sessions will know"; saving.delete(e.text); }
+      break;
+    }
+    case "thinking_text":
+      addTraceNote(e.text);
+      break;
+    case "final":
+      ui.finish(e.text);
+      break;
+    case "bank":
+      renderBank(e.bank);
+      break;
+    case "error":
+      ui.finish(`**Error:** ${e.text}`);
+      break;
+  }
+}
+
+async function send(text) {
+  if (state.busy || !text.trim()) return;
+  state.busy = true; $("#sendBtn").disabled = true;
+  state.turn += 1;
+  addMsg("user", esc(text));
+  const label = document.createElement("div");
+  label.className = "turn-label";
+  label.textContent = `Request ${state.turn}: ${text.length > 48 ? text.slice(0, 48) + "…" : text}`;
+  traceEl().appendChild(label);
+
+  const pending = addMsg("bot", `<div class="working"><span class="spinner"></span><span>Thinking…</span></div>`);
+  const ui = {
+    usedMemory: false, lastRecall: null, done: false,
+    status(t) { if (!this.done) pending.querySelector(".working span:last-child").textContent = t; },
+    finish(t) {
+      if (this.done) return;
+      this.done = true;
+      pending.querySelector(".bubble").innerHTML = md(t) +
+        (this.usedMemory ? `<div class="mem-used">◆ Answer used Cognee memory · see trace</div>` : "");
+      $("#chat").scrollTop = $("#chat").scrollHeight;
+      state.busy = false; $("#sendBtn").disabled = false; $("#input").focus();
+    },
+  };
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: state.sessionId, message: text }) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (line.trim()) handleEvent(JSON.parse(line), ui);
+      }
+    }
+  } catch (err) {
+    ui.finish(`**Error:** ${err.message}`);
+  } finally {
+    if (!ui.done) ui.finish("(no answer)");
+  }
+}
+
+// ---------- modals ----------
+function openModal(id) { $(id).classList.add("open"); const f = $(id).querySelector("input"); if (f) f.focus(); }
+document.querySelectorAll(".overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o || e.target.hasAttribute("data-close")) o.classList.remove("open"); });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open")); });
+
+$("#addAcctBtn").addEventListener("click", () => {
+  const used = new Set((state.bank?.accounts || []).map(a => a.acct));
+  let n = 106; while (used.has(n)) n++;
+  $("#acctForm").acct.value = n; $("#acctErr").textContent = "";
+  openModal("#acctModal");
+});
+$("#acctForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const r = await api("/api/admin/account", { acct: +f.acct.value, name: f.name.value, balance: +f.balance.value, note: f.note.value });
+    $("#acctModal").classList.remove("open"); f.reset();
+    renderBank(await api("/api/bank"));
+    addTrace("save done", `<div class="k">◆ Admin · new customer written to Cognee</div><div class="v">${esc(r.memory_fact)}</div>`);
+    toast(`Opened #${r.acct} for ${r.name}`);
+  } catch (err) { $("#acctErr").textContent = err.message; }
+});
+$("#addOrderBtn").addEventListener("click", () => {
+  const ids = new Set((state.bank?.orders || []).map(o => o.order_id));
+  let n = 1; while (ids.has("E" + n)) n++;
+  const f = $("#orderForm");
+  f.order_id.value = "E" + n;
+  const accts = state.bank?.accounts || [];
+  f.acct.value = accts.length ? accts[accts.length - 1].acct : "";
+  $("#orderErr").textContent = "";
+  openModal("#orderModal");
+});
+$("#orderForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const r = await api("/api/admin/order", { order_id: f.order_id.value, acct: +f.acct.value, amount: +f.amount.value, description: f.description.value });
+    $("#orderModal").classList.remove("open"); f.reset();
+    renderBank(await api("/api/bank"));
+    toast(`Order ${r.order_id} (${r.amount}) added to #${r.acct}`);
+  } catch (err) { $("#orderErr").textContent = err.message; }
+});
+
+// ---------- top bar ----------
+$("#form").addEventListener("submit", e => { e.preventDefault(); const t = $("#input").value; $("#input").value = ""; send(t); });
+$("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#form").requestSubmit(); } });
+$("#newSessionBtn").addEventListener("click", async () => {
+  if (state.busy) return toast("Wait for the current request to finish.");
+  $("#newSessionBtn").disabled = true;
+  try { await newSession(); toast("New session: chat history is empty. Memory carries over."); }
+  finally { $("#newSessionBtn").disabled = false; }
+});
+$("#memToggle").addEventListener("click", async () => {
+  if (state.busy) return toast("Wait for the current request to finish.");
+  await newSession(!state.useMemory);
+  toast(state.useMemory ? "Memory ON: new session with Cognee." : "Memory OFF: new session without Cognee.");
+});
+$("#whyBtn").addEventListener("click", () => openModal("#whyModal"));
+$("#traceBtn").addEventListener("click", () => $("#grid").classList.toggle("show-trace"));
+$("#resetBtn").addEventListener("click", async () => {
+  if (state.busy) return toast("Wait for the current request to finish.");
+  if (!confirm("Reset the demo? This re-seeds the bank and restores memory to the post-ingest baseline.")) return;
+  await api("/api/admin/reset-demo", {});
+  state.sessionId = null; state.prevBalances = {};
+  renderBank(await api("/api/bank"));
+  await newSession(true);
+  toast("Demo reset.");
+});
+
+// ---------- boot ----------
+(async () => {
+  renderChips();
+  try {
+    renderBank(await api("/api/bank"));
+    await newSession(true);
+  } catch (err) { toast("Server not reachable: " + err.message); }
+})();
+</script>
+</body>
+</html>

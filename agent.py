@@ -102,6 +102,12 @@ TOOLS = [
         ["acct"],
     ),
     _tool(
+        "get_order",
+        "Look up an order: which account it belongs to, its amount and description.",
+        {"order_id": {"type": "string", "description": "Order ID, e.g. A1"}},
+        ["order_id"],
+    ),
+    _tool(
         "issue_refund",
         "Refund an order and credit the customer. The bank allows one refund per order and never more "
         "than the order total.",
@@ -155,10 +161,7 @@ class Agent:
         self.system = SYSTEM_PROMPT if use_memory else SYSTEM_PROMPT_NO_MEMORY
         self.messages: list[dict] = []  # this chat only; empty on every new run
         self.checked_accounts: set[int] = set()
-        # Saving to Cognee (cognify) takes ~7s, so saves run in the background,
-        # one at a time. Anything that reads memory waits for them first.
-        self._save_lock = asyncio.Lock()
-        self._pending_saves: list[asyncio.Task] = []
+        self._pending_saves: list[asyncio.Task] = []  # this session's background saves
 
     # ---- tools ---------------------------------------------------------------
 
@@ -176,8 +179,7 @@ class Agent:
         fact = f"[{date.today():%b %d, %Y}] Account {acct}: {text}"
 
         async def save():
-            async with self._save_lock:
-                await memory.save(fact)
+            await memory.save_in_background(fact)  # ~7s; memory.recall waits for it
             await emit({"type": "memory_saved", "text": fact})
 
         self._pending_saves.append(asyncio.create_task(save()))
@@ -195,7 +197,6 @@ class Agent:
 
     async def run_tool(self, name: str, args: dict, emit) -> dict:
         if name == "recall_memory":
-            await self.flush()  # never read memory while a save is still in flight
             results = await memory.recall(args["question"])
             self.checked_accounts.add(int(args["acct"]))
             await emit({"type": "memory_recalled", "question": args["question"], "results": results})
@@ -207,6 +208,9 @@ class Agent:
 
         if name == "get_balance":
             return bank.get_balance(args["acct"])
+
+        if name == "get_order":
+            return bank.get_order(args["order_id"])
 
         if name == "issue_refund":
             acct = _order_acct(args["order_id"])

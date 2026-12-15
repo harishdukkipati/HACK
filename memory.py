@@ -6,6 +6,7 @@ under ./cognee_store in the project (not inside .venv), so memory survives a
 venv rebuild and every run uses the same directory.
 """
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -22,6 +23,8 @@ LLM_MODEL = "claude-opus-5-5"
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"  # local, keyless, 384 dimensions
 
 _configured = False
+_save_lock: asyncio.Lock | None = None
+_pending: set[asyncio.Task] = set()
 
 
 def configure() -> None:
@@ -80,6 +83,7 @@ async def recall(question: str) -> list[str]:
     """Ask Cognee for history and precedent. Returns the retrieved context
     (source passages + graph facts) without asking an LLM to summarize it:
     ~0.1s instead of ~3s, and the agent's own Claude call reads it anyway."""
+    await flush()
     if not has_memory():
         return []
     configure()
@@ -116,11 +120,31 @@ def has_memory() -> bool:
 
 
 async def save(text: str) -> None:
-    """Write a new fact (an outcome, a note) into permanent memory."""
+    """Write a new fact (an outcome, a note) into permanent memory. Saves run
+    one at a time: Cognee's cognify step is not meant to run concurrently."""
+    global _save_lock
     configure()
     import cognee
 
-    await cognee.remember(text, dataset_name=DATASET, self_improvement=False)
+    if _save_lock is None:
+        _save_lock = asyncio.Lock()
+    async with _save_lock:
+        await cognee.remember(text, dataset_name=DATASET, self_improvement=False)
+
+
+def save_in_background(text: str) -> asyncio.Task:
+    """Start a save (~7s) without waiting for it. recall() waits for every
+    pending save first, so memory is never read stale."""
+    task = asyncio.create_task(save(text))
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)
+    return task
+
+
+async def flush() -> None:
+    """Wait until every background save has reached Cognee."""
+    while _pending:
+        await asyncio.gather(*list(_pending), return_exceptions=True)
 
 
 def _to_text(result) -> str:

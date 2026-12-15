@@ -144,3 +144,47 @@ def test_demo_priya_400_blocked_by_dispute_not_balance(db):
     bank.issue_refund("A1", 20, db_path=db)
     r = bank.process_withdrawal(102, 400, dispute_on_file=True, db_path=db)
     assert r["ok"] is False and "dispute on file" in r["error"]
+
+
+# admin: add_account / add_order
+
+
+def test_add_account_and_order_then_refund(db):
+    assert bank.add_account(106, "  Alex   Kim ", 150, db_path=db) == {
+        "ok": True, "acct": 106, "name": "Alex Kim", "balance": "$150.00"}
+    assert bank.add_order("e1", 106, 35.5, "Concert tickets", db_path=db)["order_id"] == "E1"
+    assert bank.issue_refund("E1", 35.5, db_path=db)["new_balance"] == "$185.50"
+
+
+def test_add_account_zero_balance(db):
+    assert bank.add_account(107, "Zero Start", 0, db_path=db)["balance"] == "$0.00"
+
+
+@pytest.mark.parametrize("acct,name,bal", [
+    (102, "Dup", 10),          # exists
+    (5, "Too small", 10),      # out of range
+    ("x", "Bad", 10),
+    (108, "", 10),             # no name
+    (108, "Neg", -5),
+    (108, "Huge", 2_000_000),
+])
+def test_add_account_rejects(db, acct, name, bal):
+    assert bank.add_account(acct, name, bal, db_path=db)["ok"] is False
+
+
+@pytest.mark.parametrize("oid,acct,amt", [
+    ("A1", 102, 5),            # exists
+    ("E-1", 102, 5),           # not alphanumeric
+    ("TOOLONGID", 102, 5),
+    ("E2", 999, 5),            # no such account
+    ("E2", 102, 0),
+])
+def test_add_order_rejects(db, oid, acct, amt):
+    assert bank.add_order(oid, acct, amt, "x", db_path=db)["ok"] is False
+
+
+def test_get_order(db):
+    assert bank.get_order("a1", db_path=db) == {
+        "ok": True, "order_id": "A1", "acct": 102, "amount": "$20.00",
+        "description": "Duplicate charge: weekly grocery order"}
+    assert bank.get_order("nope", db_path=db)["ok"] is False

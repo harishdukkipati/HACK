@@ -170,6 +170,22 @@ def get_balance(conn, acct):
 
 
 @_tool
+def get_order(conn, order_id):
+    """Order details: owner, amount, description. Refund history is not shown
+    here; it lives in the refund ledger that issue_refund guards, and in memory."""
+    order_id = str(order_id).strip().upper()
+    order = conn.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
+    if order is None:
+        raise BankError(f"Order {order_id} does not exist.")
+    return {
+        "order_id": order_id,
+        "acct": order["acct"],
+        "amount": _dollars(order["amount_cents"]),
+        "description": order["description"],
+    }
+
+
+@_tool
 def issue_refund(conn, order_id, amount):
     """Refund an order and credit the customer's balance."""
     order_id = str(order_id).strip().upper()
@@ -283,6 +299,42 @@ def approve_withdrawal(conn, acct, amount):
     )
     conn.execute("UPDATE accounts SET on_hold = 0 WHERE acct = ?", (row["acct"],))
     return {"acct": row["acct"], "approved_up_to": _dollars(cents), "on_hold": False}
+
+
+@_tool
+def add_account(conn, acct, name, balance):
+    """Admin: open a new account. Not an agent tool."""
+    try:
+        acct = int(acct)
+    except (TypeError, ValueError):
+        raise BankError(f"Account {acct!r} is not a valid account number.")
+    if not 100 <= acct <= 99999:
+        raise BankError("Account number must be between 100 and 99999.")
+    name = " ".join(str(name or "").split())
+    if not name or len(name) > 60:
+        raise BankError("Name is required (60 characters max).")
+    cents = 0 if str(balance).strip() in ("0", "0.0", "0.00") else _cents(balance)
+    if cents > 1_000_000_00:
+        raise BankError("Opening balance is capped at $1,000,000 in this demo.")
+    if conn.execute("SELECT 1 FROM accounts WHERE acct = ?", (acct,)).fetchone():
+        raise BankError(f"Account {acct} already exists.")
+    conn.execute("INSERT INTO accounts (acct, name, balance_cents) VALUES (?, ?, ?)", (acct, name, cents))
+    return {"acct": acct, "name": name, "balance": _dollars(cents)}
+
+
+@_tool
+def add_order(conn, order_id, acct, amount, description):
+    """Admin: record a purchase (an order the customer may later dispute). Not an agent tool."""
+    order_id = str(order_id or "").strip().upper()
+    if not (1 <= len(order_id) <= 8 and order_id.isalnum()):
+        raise BankError("Order ID must be 1-8 letters or digits, e.g. E1.")
+    row = _account(conn, acct)
+    cents = _cents(amount)
+    description = " ".join(str(description or "").split())[:80] or "Purchase"
+    if conn.execute("SELECT 1 FROM orders WHERE order_id = ?", (order_id,)).fetchone():
+        raise BankError(f"Order {order_id} already exists.")
+    conn.execute("INSERT INTO orders VALUES (?, ?, ?, ?)", (order_id, row["acct"], cents, description))
+    return {"order_id": order_id, "acct": row["acct"], "amount": _dollars(cents), "description": description}
 
 
 def snapshot(db_path: Path | None = None) -> dict:
