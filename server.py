@@ -38,8 +38,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
-def bank_state() -> dict:
-    return {**bank.snapshot(), "memory_ready": memory.has_memory()}
+def bank_state(acct: int | None = None) -> dict:
+    """What the signed-in customer may see: their own account and orders only.
+    Other customers appear by name in the sign-in list, never with balances."""
+    s = bank.snapshot()
+    return {
+        "customers": [{"acct": a["acct"], "name": a["name"]} for a in s["accounts"]],
+        "accounts": [a for a in s["accounts"] if a["acct"] == acct],
+        "orders": [o for o in s["orders"] if o["acct"] == acct],
+        "memory_ready": memory.has_memory(),
+    }
 
 
 class NewSession(BaseModel):
@@ -78,8 +86,8 @@ async def index():
 
 
 @app.get("/api/bank")
-async def get_bank():
-    return bank_state()
+async def get_bank(acct: int = 102):
+    return bank_state(acct)
 
 
 @app.post("/api/session")
@@ -110,7 +118,7 @@ async def chat(body: ChatIn):
     async def on_event(event: dict) -> None:
         await queue.put(event)
         if event["type"] in ("tool_result", "final", "memory_saved"):
-            await queue.put({"type": "bank", "bank": bank_state()})
+            await queue.put({"type": "bank", "bank": bank_state(agent.acct)})
 
     async def run() -> None:
         try:

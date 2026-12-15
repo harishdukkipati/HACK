@@ -38,7 +38,10 @@ button { cursor: pointer; }
   height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 20px;
   border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #10131d, var(--bg));
 }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; }
+.brand {
+  font-weight: 800; font-size: 20px; letter-spacing: 0.14em; white-space: nowrap;
+  background: linear-gradient(90deg, var(--mem), #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .brand-mark {
   width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--mem), var(--tool)); color: #0b0d14; font-weight: 800; font-size: 15px;
@@ -255,10 +258,7 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 <body>
 
 <header class="top">
-  <div class="brand">
-    <div class="brand-mark">P</div>
-    <div>Northwind Bank · Support Copilot<small>Exact numbers in SQLite · history in Cognee · rules in code</small></div>
-  </div>
+  <div class="brand">PAYMENT</div>
   <div class="spacer"></div>
   <label class="signin">Signed in as <select id="customer"></select></label>
   <span class="session-chip" id="sessionChip">session <b>…</b></span>
@@ -273,7 +273,7 @@ details summary { cursor: pointer; color: var(--mem); font-size: 12px; margin-to
 
 <main class="grid" id="grid">
   <section class="col bank-col">
-    <div class="col-head"><span class="dot" style="background:var(--ok)"></span>Back office · SQLite</div>
+    <div class="col-head"><span class="dot" style="background:var(--ok)"></span>Your account · SQLite</div>
     <div class="col-body">
       <div class="bank-actions">
         <button class="btn" id="addAcctBtn">+ Open a customer account</button>
@@ -434,7 +434,7 @@ function renderBank(bank) {
         ${a.on_hold ? `
           <form class="approve-row" data-approve="${a.acct}">
             <input type="number" min="0.01" step="0.01" placeholder="Amount $" required>
-            <button class="btn" style="flex:1">Approve as human</button>
+            <button class="btn" style="flex:1">Bank staff: approve</button>
           </form>` : ""}
       </div>`;
   }).join("");
@@ -448,14 +448,14 @@ function renderBank(bank) {
     }
     state.prevBalances[a.acct] = a.balance_cents;
   }
-  renderCustomers(bank.accounts);
+  renderCustomers(bank.customers);
   el.querySelectorAll("[data-approve]").forEach(f => f.addEventListener("submit", async e => {
     e.preventDefault();
     const amount = parseFloat(f.querySelector("input").value);
     try {
       const r = await api("/api/admin/approve", { acct: +f.dataset.approve, amount });
       toast(`Approved up to ${r.approved_up_to} for #${r.acct}. Hold lifted.`);
-      renderBank(await api("/api/bank"));
+      renderBank(await api(`/api/bank?acct=${state.acct}`));
     } catch (err) { toast(err.message); }
   }));
 }
@@ -650,7 +650,7 @@ document.querySelectorAll(".overlay").forEach(o => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open")); });
 
 $("#addAcctBtn").addEventListener("click", () => {
-  const used = new Set((state.bank?.accounts || []).map(a => a.acct));
+  const used = new Set((state.bank?.customers || []).map(a => a.acct));
   let n = 106; while (used.has(n)) n++;
   $("#acctForm").acct.value = n; $("#acctErr").textContent = "";
   openModal("#acctModal");
@@ -661,7 +661,7 @@ $("#acctForm").addEventListener("submit", async e => {
   try {
     const r = await api("/api/admin/account", { acct: +f.acct.value, name: f.name.value, balance: +f.balance.value, note: f.note.value });
     $("#acctModal").classList.remove("open"); f.reset();
-    renderBank(await api("/api/bank"));
+    renderBank(await api(`/api/bank?acct=${state.acct}`));
     addTrace("save done", `<div class="k">◆ Back office · new customer written to Cognee</div><div class="v">${esc(r.memory_fact)}</div>`);
     toast(`Opened #${r.acct} for ${r.name}. Pick them in "Signed in as" to chat as them.`);
   } catch (err) { $("#acctErr").textContent = err.message; }
@@ -683,6 +683,8 @@ $("#memToggle").addEventListener("click", async () => {
 $("#customer").addEventListener("change", async e => {
   if (state.busy) { e.target.value = String(state.acct); return toast("Wait for the current request to finish."); }
   state.acct = +e.target.value;
+  state.prevBalances = {};
+  renderBank(await api(`/api/bank?acct=${state.acct}`));
   await newSession();
   toast(`Signed in as ${state.name}. New session, empty chat history.`);
 });
@@ -693,7 +695,7 @@ $("#resetBtn").addEventListener("click", async () => {
   if (!confirm("Reset the demo? This re-seeds the bank and restores memory to the post-ingest baseline.")) return;
   await api("/api/admin/reset-demo", {});
   state.sessionId = null; state.prevBalances = {}; state.acct = 102;
-  renderBank(await api("/api/bank"));
+  renderBank(await api(`/api/bank?acct=${state.acct}`));
   await newSession(true);
   toast("Demo reset.");
 });
@@ -702,7 +704,7 @@ $("#resetBtn").addEventListener("click", async () => {
 (async () => {
   renderChips();
   try {
-    renderBank(await api("/api/bank"));
+    renderBank(await api(`/api/bank?acct=${state.acct}`));
     await newSession(true);
   } catch (err) { toast("Server not reachable: " + err.message); }
 })();
