@@ -1,0 +1,15 @@
+u can't add to the bank right? Like it's kind of hard-coded right now?
+
+---
+
+ya maybe we can have a system within the UI to add to the bank, or is that too much? they said small data anyway right? But it makes the demo cooler. let me know if I'm out of line?
+
+---
+
+<task-notification>
+<task-id>bdo967wpy</task-id>
+<tool-use-id>toolu_0149UiiowTPNUJ22mgeTpDVH</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-harishdukkipati-Downloads-HACK/ea305668-90c6-4e71-9d5b-9cc56ed90f92/tasks/bdo967wpy.output</output-file>
+<status>failed</status>
+<summary>Background command "Start the web UI server" failed with exit code 144</summary>
+</task-notification>
