@@ -12,7 +12,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # project root: .env, data/, cognee_store/
 STORE = ROOT / "cognee_store"
 CLEAN_SNAPSHOT = ROOT / "cognee_store_clean"  # memory right after ingest, for demo resets
 DATA_DIR = ROOT / "data"
@@ -174,6 +174,6 @@ def restore_clean() -> None:
     import shutil
 
     if not CLEAN_SNAPSHOT.is_dir():
-        raise SystemExit("No clean snapshot. Run `python app.py ingest` first.")
+        raise SystemExit("No clean snapshot. Run `python -m paypilot.cli ingest` first.")
     shutil.rmtree(STORE, ignore_errors=True)
     shutil.copytree(CLEAN_SNAPSHOT, STORE)

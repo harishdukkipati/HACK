@@ -22,8 +22,7 @@ from typing import Awaitable, Callable
 import anthropic
 from dotenv import dotenv_values
 
-import bank
-import memory
+from paypilot import bank, memory
 
 MODEL = "claude-opus-5-5"
 MAX_STEPS = 12  # tool-call rounds per user message

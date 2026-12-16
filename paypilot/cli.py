@@ -1,20 +1,19 @@
 """PayPilot: customer support agent (Cash) with memory.
 
-  python app.py ingest                 load data/ into Cognee (once)
-  python app.py ask "<question>"       one recall against Cognee, fresh process
-  python app.py reset-bank             delete and re-seed the fake bank (SQLite)
-  python app.py bank                   show accounts, orders, refunds, flags, notes
-  python app.py approve <acct> <amt>   human approval for one large withdrawal
-  python app.py reset-demo             fresh bank + memory as it was right after ingest
-  python app.py chat [--as 102] [--no-memory]        chat as a signed-in customer (empty history every run)
-  python app.py say "<msg>" [--as 102] [--no-memory]  one message to a fresh agent, then exit
+  python -m paypilot.cli ingest                 load data/ into Cognee (once)
+  python -m paypilot.cli ask "<question>"       one recall against Cognee, fresh process
+  python -m paypilot.cli reset-bank             delete and re-seed the fake bank (SQLite)
+  python -m paypilot.cli bank                   show accounts, orders, refunds, flags, notes
+  python -m paypilot.cli approve <acct> <amt>   human approval for one large withdrawal
+  python -m paypilot.cli reset-demo             fresh bank + memory as it was right after ingest
+  python -m paypilot.cli chat [--as 102] [--no-memory]        chat as a signed-in customer (empty history every run)
+  python -m paypilot.cli say "<msg>" [--as 102] [--no-memory]  one message to a fresh agent, then exit
 """
 
 import asyncio
 import sys
 
-import bank
-import memory
+from paypilot import bank, memory
 
 
 def _usd(cents):
@@ -73,7 +72,7 @@ def print_event(e: dict) -> None:
 
 
 async def chat(acct: int, use_memory: bool) -> None:
-    from agent import Agent
+    from paypilot.agent import Agent
 
     agent = Agent(acct, use_memory=use_memory)
     await agent.warmup()
@@ -93,7 +92,7 @@ async def chat(acct: int, use_memory: bool) -> None:
 
 
 async def say(text: str, acct: int, use_memory: bool) -> None:
-    from agent import Agent
+    from paypilot.agent import Agent
 
     agent = Agent(acct, use_memory=use_memory)
     await agent.warmup()
@@ -114,7 +113,7 @@ def main() -> None:
         question = " ".join(args) or "What happened with Harish's account?"
         results = asyncio.run(memory.recall(question))
         if not results:
-            print("No memory found. Run `python app.py ingest` first.")
+            print("No memory found. Run `python -m paypilot.cli ingest` first.")
         for i, r in enumerate(results, 1):
             print(f"[{i}] {r}")
     elif cmd == "reset-bank":

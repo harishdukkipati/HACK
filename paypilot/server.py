@@ -1,8 +1,8 @@
-"""Web UI server: python server.py, then open http://127.0.0.1:8000
+"""Web UI server: python -m paypilot.server, then open http://127.0.0.1:8000
 
 One process, one event loop: Cognee, the bank and the Claude tool loop all run
 here. A "session" is one Agent with an empty message list, exactly like a new
-`python app.py chat`; starting a new session is the fresh-start demo moment.
+`python -m paypilot.cli chat`; starting a new session is the fresh-start demo moment.
 Chat replies stream as newline-delimited JSON events (the same events the CLI
 prints), so the browser can show each tool call and memory hit as it happens.
 """
@@ -20,9 +20,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
-import bank
-import memory
-from agent import Agent
+from paypilot import bank, memory
+from paypilot.agent import Agent
 
 STATIC = Path(__file__).resolve().parent / "static"
 sessions: dict[str, Agent] = {}
@@ -198,7 +197,8 @@ async def reset_demo():
 def _restart() -> None:
     sys.stdout.flush()
     sys.stderr.flush()
-    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+    os.chdir(memory.ROOT)
+    os.execv(sys.executable, [sys.executable, "-m", "paypilot.server"])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # PayPilot demo script (~3 min)
 
 ## Setup (before recording)
-1. `python server.py`, open http://127.0.0.1:8000, zoom the browser to ~110%.
+1. `python -m paypilot.server`, open http://127.0.0.1:8000, zoom the browser to ~110%.
 2. Click **Reset demo**. Send one throwaway "hi" (warms up the first call), then **Reset demo** again.
 3. Terminal open in the project folder for the Entire step.
 4. Signed in as **Harish · #102**, **Memory ON**.
@@ -66,7 +66,7 @@ Type every message yourself, in your own words (that is the proof nothing is scr
 ## If something goes wrong
 - **Slow or hung answer:** wait about 30s, then click **New session** and resend.
 - **Weird state:** **Reset demo** takes ~1s and restores the bank plus clean memory.
-- **Server not responding:** stop it with Ctrl-C and run `python server.py` again (it takes ~5s to warm up).
+- **Server not responding:** stop it with Ctrl-C and run `python -m paypilot.server` again (it takes ~5s to warm up).
 
 ## Optional bonus (+20s, if there's time)
 **+ Open a customer account** → your own name → switch to them in **Signed in as** → **Double dinner charge**. Memory is built from nothing, live.

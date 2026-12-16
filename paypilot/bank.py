@@ -8,7 +8,7 @@ Rules (the agent cannot talk its way past these):
   issue_refund        one refund per order; amount > 0 and <= order total
   process_withdrawal  balance can never go negative; accounts on hold cannot
                       withdraw; over $300 with a dispute on file needs a human
-                      approval recorded with `python app.py approve`
+                      approval recorded with `python -m paypilot.cli approve`
   flag_account        always allowed (puts the account on hold)
   add_note            always allowed
 """
@@ -17,7 +17,7 @@ import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "bank.db"
+DB_PATH = Path(__file__).resolve().parent.parent / "bank.db"  # project root
 
 LARGE_WITHDRAWAL_CENTS = 300_00
 
@@ -113,7 +113,7 @@ def _dollars(cents: int) -> str:
 def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     path = db_path or DB_PATH
     if not path.exists():
-        raise BankError(f"Bank database not found at {path}. Run `python app.py reset-bank`.")
+        raise BankError(f"Bank database not found at {path}. Run `python -m paypilot.cli reset-bank`.")
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -381,7 +381,7 @@ def add_order(conn, order_id, acct, amount, description, placed_on=None):
 
 
 def snapshot(db_path: Path | None = None) -> dict:
-    """Everything in the bank, for `python app.py bank`."""
+    """Everything in the bank, for `python -m paypilot.cli bank`."""
     with _connect(db_path) as conn:
         q = lambda sql: [dict(r) for r in conn.execute(sql)]
         return {

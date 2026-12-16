@@ -2,7 +2,7 @@
 
 import pytest
 
-import bank
+from paypilot import bank
 
 
 @pytest.fixture

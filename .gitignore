@@ -10,3 +10,5 @@ __pycache__/
 .fastembed_cache/
 cognee_store/
 cognee_store_clean/
+.pytest_cache/
+.vscode/
