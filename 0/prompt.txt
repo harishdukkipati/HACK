@@ -1,0 +1,1 @@
+ok now I have the voiceover in it's own folder called VOICEOVER. so create the demo video integrating the clips and then also let's clean up the repo lol the scripts need to be in there own folder, right now it's kind of all over the place make it cleaner and once we create the demo video put that in a separate folder.

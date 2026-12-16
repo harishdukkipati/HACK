@@ -1,0 +1,78 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y2KYDWCWF8TBXWK1RQMZ35",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".gitignore",
+    "CLAUDE.md",
+    "DEMO_SCRIPT.md",
+    "README.md",
+    "VOICEOVER.md",
+    "VOICEOVER_PLAIN.txt",
+    "agent.py",
+    "app.py",
+    "bank.py",
+    "demo/PayPilot_demo.mp4",
+    "demo/make_demo_video.py",
+    "demo/voiceover/1.mp3",
+    "demo/voiceover/10.mp3",
+    "demo/voiceover/11.mp3",
+    "demo/voiceover/12.mp3",
+    "demo/voiceover/2.mp3",
+    "demo/voiceover/3.mp3",
+    "demo/voiceover/4.mp3",
+    "demo/voiceover/5.mp3",
+    "demo/voiceover/6.mp3",
+    "demo/voiceover/7.mp3",
+    "demo/voiceover/8.mp3",
+    "demo/voiceover/9.mp3",
+    "docs/DEMO_SCRIPT.md",
+    "docs/VOICEOVER.md",
+    "docs/VOICEOVER_PLAIN.txt",
+    "memory.py",
+    "paypilot/__init__.py",
+    "paypilot/agent.py",
+    "paypilot/bank.py",
+    "paypilot/cli.py",
+    "paypilot/memory.py",
+    "paypilot/server.py",
+    "paypilot/static/index.html",
+    "paypilot/static/intro.html",
+    "server.py",
+    "static/index.html",
+    "static/intro.html",
+    "tests/test_bank.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 34,
+    "cache_creation_tokens": 23213,
+    "cache_read_tokens": 7661659,
+    "output_tokens": 12966,
+    "api_call_count": 17
+  },
+  "redaction": {
+    "replacements": 52,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 0,
+      "entropy": 82,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
