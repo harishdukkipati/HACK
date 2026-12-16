@@ -25,6 +25,7 @@ from paypilot.agent import Agent
 
 STATIC = Path(__file__).resolve().parent / "static"
 sessions: dict[str, Agent] = {}
+NO_CACHE = {"Cache-Control": "no-store"}  # always serve the latest UI, never a stale copy
 
 
 @asynccontextmanager
@@ -83,12 +84,12 @@ class ApproveIn(BaseModel):
 
 @app.get("/")
 async def index():
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers=NO_CACHE)
 
 
 @app.get("/intro")
 async def intro():
-    return FileResponse(STATIC / "intro.html")
+    return FileResponse(STATIC / "intro.html", headers=NO_CACHE)
 
 
 @app.get("/api/bank")

@@ -553,6 +553,17 @@ const LABELS = {
 function fmtArgs(input) {
   return Object.entries(input).map(([k, v]) => `${esc(k)}=<b>${esc(JSON.stringify(v))}</b>`).join(" · ");
 }
+function fmtResultField(k, v) {
+  // Lists of orders render one purchase per line instead of [object Object].
+  if (Array.isArray(v)) {
+    const rows = v.map(o => (o && typeof o === "object")
+      ? [o.description, o.amount, o.placed_on].filter(Boolean).join(" · ")
+      : String(o));
+    return `${esc(k)}:<br><b>${rows.map(esc).join("<br>")}</b>`;
+  }
+  if (v && typeof v === "object") return `${esc(k)}: <b>${esc(JSON.stringify(v))}</b>`;
+  return `${esc(k)}: <b>${esc(v)}</b>`;
+}
 const saving = new Map();
 function handleEvent(e, ui) {
   switch (e.type) {
@@ -575,12 +586,10 @@ function handleEvent(e, ui) {
     case "tool_result":
       if (e.name === "recall_memory") break;
       if (e.result.ok) {
-        const fmt = v => Array.isArray(v)
-          ? v.map(o => typeof o === "object" && o ? [o.description, o.amount, o.placed_on].filter(Boolean).join(" ") : String(o)).join("<br>")
-          : esc(v);
-        const body = Object.entries(e.result).filter(([k]) => k !== "ok" && k !== "acct").map(([k, v]) =>
-          Array.isArray(v) ? `${esc(k)}:<br><b>${v.map(o => esc(typeof o === "object" && o ? [o.description, o.amount, o.placed_on].filter(Boolean).join(" · ") : o)).join("<br>")}</b>` : `${esc(k)}: <b>${esc(v)}</b>`
-        ).join(" · ");
+        const body = Object.entries(e.result)
+          .filter(([k]) => k !== "ok" && k !== "acct")
+          .map(([k, v]) => fmtResultField(k, v))
+          .join(" · ");
         addTrace("ok", `<div class="k">✓ ${esc(e.name)} ok</div><div class="v mono">${body}</div>`);
       } else {
         addTrace("bad", `<div class="k">✕ ${esc(e.name)} refused by bank rules</div><div class="v" style="color:var(--text)">${esc(e.result.error)}</div>`);
